@@ -1,0 +1,3068 @@
++TITLE: Emacs Configuration in Org Mode
+#+AUTHOR: Ken Mankoff, modified and customized by Jen Mankoff
+#+EMAIL: jmankoff@acm.org
+
+#+DESCRIPTION: Emacs Configuration in Org Mode
+#+KEYWORDS: Emacs, Org, Configurator, Literate Programming
+#+PROPERTY: header-args  :tangle emacs.el :results none :noweb yes
+
+* Introduction
+
+This document is my Emacs configuration in an Org Mode file. 
+
+* init.el
+This first block tangles to =~/.emacs.d/init.el= which then loads [[./emacs.el]]. =emacs.el= is created from this file, and updated anytime the timestamp of this file is newer.
+
+#+BEGIN_SRC emacs-lisp :results none :tangle init.el
+  (setq gc-cons-threshold 64000000)
+  (add-hook 'after-init-hook #'(lambda ()
+				 ;; restore after startup
+				 (setq gc-cons-threshold 800000)))
+
+  (defconst emacs-start-time (current-time)) ;; Keep track of loading time
+#+END_SRC
+
+** TODO Emacs Packages
+#+BEGIN_SRC emacs-lisp
+  (require 'package)
+
+  (setq package-enable-at-startup nil)
+  (add-to-list 'package-archives  '("melpa" . "https://melpa.org/packages/") t)
+  (add-to-list 'package-archives '("non-gnu" . "http://elpa.nongnu.org/nongnu/") t)
+  (package-initialize)
+  (unless (package-installed-p 'use-package)
+    (package-refresh-contents)
+    (package-install 'use-package))
+  (setq package-enable-at-startup nil)
+
+  (defvar use-package-verbose t)
+  (require 'use-package)
+  (setq use-package-always-ensure t)
+  (setq use-package-always-defer t)
+  (use-package diminish)
+  (require 'bind-key)   
+
+#+END_SRC
+
+** Emacs Path
+#+BEGIN_SRC emacs-lisp
+  (message "JM:  loading Emacs Path")
+  (setenv "PATH" (concat "/Users/jmankoff/bin:" (getenv "PATH")))
+  (setenv "PATH" (concat "/usr/local/bin:" (getenv "PATH")))
+  (setenv "PATH" (concat "/opt/homebrow/bin:" (getenv "PATH")))
+  (setq exec-path (split-string (getenv "PATH") ":"))
+#+END_SRC
+
+** Customization Files
+#+BEGIN_SRC emacs-lisp :results none :tangle init.el
+  (load-file (expand-file-name "emacs.el" user-emacs-directory))
+
+  ;; keep customize settings in their own file
+  ;(setq custom-file "~/.emacs.d/emacs-custom.el")
+  ;(when (file-exists-p custom-file)
+  ;  (load custom-file))
+
+  (let ((elapsed (float-time (time-subtract (current-time) emacs-start-time))))
+    (message "Loaded packages in %.3fs seconds (timing)" elapsed))
+#+END_SRC
+
+
+* Personal Information
+#+BEGIN_SRC emacs-lisp 
+(message "JM:  loading Personal Information")
+(setq user-full-name "Jen Mankoff"
+      user-mail-address "jmankoff@acm.org")
+#+END_SRC
+
+* Theme & Colors
+** All-the-icons
+#+BEGIN_SRC emacs-lisp
+(use-package all-the-icons-ibuffer
+  :init (all-the-icons-ibuffer-mode 1))
+
+(use-package all-the-icons-dired
+  :hook (dired-mode . all-the-icons-dired-mode))
+#+END_SRC
+
+
+* Globals
+
+** Global Defaults
+#+BEGIN_SRC emacs-lisp 
+  (message "JM: setting up global defaults")
+  (message (format-time-string "%Y-%m-%d %H:%M:%S"))
+  ;(setq initial-major-mode 'org-mode)
+
+  (load "server")
+  (unless (server-running-p) (server-start))
+
+  (setq-default auto-mode-case-fold t)
+  (setq kill-whole-line t)          ; delete newline too
+  (setq next-line-add-newlines nil) ; CTRL-n stops at bottom. 
+  (setq scroll-step 1)              ; one line per scroll
+  (setq scroll-margin 3)
+  (setq transient-mark-mode t)     ; highlight regions
+  (setq toggle-truncate-lines t)   ; show $ rather than wrap lines
+  (setq visual-line-mode t)
+  (setq scroll-error-top-bottom 'true)
+  (setq x-stretch-cursor t)
+  (delete-selection-mode t)  ; overwrite selected text
+  ;; Clean up prompt so that Org Babel Shell Sessions work
+  (setenv "PS1" "$ ")
+  (setenv "PROMPT_COMMAND" "")
+  (fset 'yes-or-no-p 'y-or-n-p) ; stop forcing me to spell out "yes"
+  (setq make-backup-files t)
+  (setq backup-directory-alist '(("." . "~/tmp/emacs-backups"))) ; No backup~s
+  (setq load-prefer-newer t)
+  ;(setq ispell-extra-args '("--master=custom"))
+  (setq ispell-list-command "list")
+  (setq ispell-program-name "/opt/homebrew/bin/aspell")
+  (global-set-key (kbd "C-c j") 'flyspell-check-previous-highlighted-word)
+  (setq flyspell-use-meta-tab nil)
+
+  (setq line-number-mode t)         ; show line numbers in status bar
+  (setq column-number-mode t)
+  (setq fancy-splash-delay 0)
+  (setq inhibit-startup-screen t)
+  (setq inhibit-splash-screen t)
+  ;(setq initial-scratch-buffer nil)
+  (setq initial-scratch-message "")
+  (setq inhibit-startup-message t)
+  (setq visible-bell t)
+  (setq echo-keystrokes 0.1
+  	   use-dialog-box nil)
+  (setq tab-width 4) ;; Automatically becomes buffer-local when set. So why bother?
+  (setq one-buffer-one-frame nil)
+  (setq sentence-end-double-space nil)
+  (setq desktop-save-mode 1)
+  (setq-default display-line-numbers-current-absolute t
+  	    display-line-numbers-width 2
+  	    display-line-numbers-widen t
+  	    display-line-numbers nil) ;; t or 'visual or 'relative
+  (size-indication-mode)
+  (setq browse-url-browser-function 'browse-url-default-macosx-browser)
+  (display-battery-mode)
+  (display-time-mode)
+  (tool-bar-mode -1)
+
+  (defun show-file-name ()
+  "Show the full path file name in the minibuffer."
+  (interactive)
+  (message (buffer-file-name))
+  (kill-new (file-truename buffer-file-name))
+)
+#+END_SRC
+
+** Global Keybindings
+#+BEGIN_SRC emacs-lisp :results none
+    ;; global keybindings
+    ;;(setq mac-command-modifier 'meta)
+    (setq mac-command-key-is-meta 'meta)
+    (message "JM: setting up global keybindings")
+    (message (format-time-string "%Y-%m-%d %H:%M:%S"))
+    (global-set-key "\C-c2" 'make-frame-command)
+    (global-set-key "\C-c0" 'delete-frame)
+    (global-set-key "\C-o" 'other-frame)
+    ;;(global-set-key (kbd "C-x k") 'kill-this-buffer)
+    (global-set-key (kbd "C-x W") (lambda () (interactive) (kill-this-buffer) (delete-frame)))
+    (global-set-key (kbd "C-x C-b") 'ibuffer)
+    
+    (global-set-key (kbd "C-+") 'text-scale-increase) ;; font sizes
+    (global-set-key (kbd "C--") 'text-scale-decrease)
+    
+    (global-set-key (kbd "C-x k") 'kill-this-buffer)
+    
+    (global-set-key "\C-cg" 'goto-line)
+    (global-set-key "\C-cS" 'shell)
+    (global-set-key "\C-cm" 'save-and-compile)
+    (global-set-key "\C-cM" 'man)
+    (global-set-key "\C-cy" 'yank-match)
+    (global-set-key [C-return] 'newline)
+    
+    (global-set-key "\C-cl" 'org-store-link)
+    (global-set-key "\C-ca" 'org-agenda)
+    (global-set-key "\C-ct" 'org-toggle-link-display)
+
+    (global-set-key "\C-cz" 'show-file-name)
+    
+    (defun kill-this-buffer ()	; for the menu bar
+      "Kill the current buffer.
+    When called in the minibuffer, get out of the minibuffer
+    using `abort-recursive-edit'.
+    
+    This command can be reliably invoked only from the menu bar,
+    otherwise it could decide to silently do nothing."
+      (interactive)
+      (kill-buffer (current-buffer)))
+    
+    ;(global-set-key (kbd "M-x") 'helm-M-x)
+#+END_SRC
+** Packages
+*** IDO
+ #+BEGIN_SRC emacs-lisp
+ (use-package ido
+   :init 
+   (ido-mode t)
+   (ido-everywhere t)
+   :config
+   (ido-mode (quote both))
+   (setq read-file-name-completion-ignore-case t)
+   (setq read-buffer-completion-ignore-case t)
+   (mapc (lambda (x)
+   (add-to-list 'completion-ignored-extensions x))
+   '(".aux" ".bbl" ".blg" ".exe"
+   ".log" ".meta" ".out" ".pdf"
+   ".synctex.gz" ".tdo" ".toc"
+   "-pkg.el" "-autoloads.el"
+   "Notes.bib" "auto/")))
+ (use-package ido-vertical-mode
+   :init (ido-vertical-mode t))
+ #+END_SRC
+
+*** COMMENT Autocomplete
+#+BEGIN_SRC emacs-lisp :results none
+ (use-package auto-complete
+   :config
+   (require 'auto-complete-config)
+   (ac-config-default)
+   (global-auto-complete-mode t))
+ #+END_SRC
+*** remark
+#+BEGIN_SRC emacs-lisp 
+(use-package remark-mode)
+#+END_SRC
+*** reveal
+#+BEGIN_SRC emacs-lisp 
+(use-package ox-reveal
+:ensure ox-reveal)
+
+(setq org-reveal-root "http://cdn.jsdelivr.net/reveal.js/3.0.0/")
+(setq org-reveal-mathjax t)
+
+(use-package htmlize
+:ensure t)
+#+END_SRC
+
+*** quarto
+#+BEGIN_SRC emacs-lisp 
+
+;; Or, with use-package:
+(use-package quarto-mode
+  :mode (("\\.Rmd" . poly-quarto-mode))
+)
+#+END_SRC
+
+*** COMMENT undotree
+#+BEGIN_SRC emacs-lisp :results none
+(use-package undo-tree
+  :config
+  (global-undo-tree-mode)
+  (setq undo-tree-visualizer-timestamps t)
+  (setq undo-tree-visualizer-diff t))
+#+END_SRC
+***  Smart Parens
+https://ebzzry.io/en/emacs-pairs/
+#+BEGIN_SRC emacs-lisp :results none
+(use-package smartparens-config
+    :ensure smartparens
+    :config
+    (progn
+      (show-smartparens-global-mode t)))
+
+
+;; (add-hook 'org-mode-hook 'turn-on-smartparens-strict-mode)
+;; (add-hook 'prog-mode-hook 'turn-on-smartparens-strict-mode)
+;; (add-hook 'markdown-mode-hook 'turn-on-smartparens-strict-mode)
+#+END_SRC
+
+*** Parens
+#+BEGIN_SRC emacs-lisp
+  (use-package paren
+    ;; :defer nil
+    :init (show-paren-mode)
+    :config
+    (setq show-paren-style 'expression ;; or 'parenthesis
+	  show-paren-when-point-inside-paren t
+	  show-paren-highlight-openparen t
+	  show-paren-when-point-in-periphery t)
+    (set-face-attribute 'show-paren-match nil :background nil :underline nil :foreground nil :bold t)
+    (set-face-attribute 'show-paren-match-expression nil :background nil :underline nil :foreground nil :bold t)
+    )
+#+END_SRC
+*** COMMENT Misc OLD STUFF
+#+BEGIN_SRC emacs-lisp :results none
+;; fill-column
+;;(require 'fill-column-indicator)
+;;(define-globalized-minor-mode
+;; global-fci-mode fci-mode (lambda () (fci-mode 1)))
+;;(global-fci-mode t)
+
+
+;; (setq-default abbrev-mode t)
+;; (read-abbrev-file "~/.abbrev_defs")
+;;  (setq save-abbrevs t)
+
+;;(set-face-attribute 'hl-line nil :inherit nil :background "gray25")
+(set-face-attribute 'hl-line nil :inherit nil :background nil)
+;;(set-face-stipple 'hl-line '(4 4 "\x01\x00\x00\x00"))
+;;(set-face-attribute 'hl-line nil :inherit nil)
+
+#+END_SRC
+
+*** Uniquify Buffer Names
+http://pragmaticemacs.com/emacs/uniquify-your-buffer-names/
+#+BEGIN_SRC emacs-lisp :results none
+(setq uniquify-buffer-name-style 'forward)
+(setq uniquify-separator "/")
+(setq uniquify-after-kill-buffer-p t)    ; rename after killing uniquified
+(setq uniquify-ignore-buffers-re "^\\*") ; don't muck with special buffers
+#+END_SRC
+*** save-place
+#+BEGIN_SRC emacs-lisp
+;; https://github.com/seth/my-emacs-dot-d/blob/master/emacs-init.org
+(use-package saveplace
+  :config 
+  (setq save-place-file (concat user-emacs-directory "saveplace"))
+  (setq-default save-place t))
+#+END_SRC
+*** COMMENT Hydra
+#+BEGIN_SRC emacs-lisp :results none
+  (use-package hydra
+    :config (setq hydra-is-helpful t)
+    <<hydra>>
+    )
+#+END_SRC
+**** Hydras
+:PROPERTIES:
+:header-args:emacs-lisp+: :tangle no
+:header-args:emacs-lisp+: :noweb-ref hydra
+:END:
+
+https://github.com/abo-abo/hydra/wiki/Emacs
+***** Yank
+
+ #+BEGIN_SRC emacs-lisp :results none
+(defhydra hydra-yank-pop ()
+  "yank"
+  ("C-y" yank nil)
+  ("M-y" yank-pop nil)
+  ("y" (yank-pop 1) "next")
+  ("Y" (yank-pop -1) "prev")
+  ("l" helm-show-kill-ring "list" :color blue))   ; or browse-kill-ring
+(global-set-key (kbd "M-y") #'hydra-yank-pop/yank-pop)
+(global-set-key (kbd "C-y") #'hydra-yank-pop/yank)
+ #+END_SRC
+ 
+***** COMMENT Flycheck
+
+ #+BEGIN_SRC emacs-lisp :results none
+(defhydra hydra-flycheck
+  (:pre (flycheck-list-errors)
+	:post (quit-windows-on "*Flycheck errors*")
+	:hint nil)
+  "Errors"
+  ("f" flycheck-error-list-set-filter "Filter")
+  ("j" flycheck-next-error "Next")
+  ("k" flycheck-previous-error "Previous")
+  ("gg" flycheck-first-error "First")
+  ("G" (progn (goto-char (point-max)) (flycheck-previous-error)) "Last")
+  ("q" nil))
+ #+END_SRC
+***** ibuffer
+
+ #+BEGIN_SRC emacs-lisp :results none
+(defhydra hydra-ibuffer-main (:color pink :hint nil)
+  "
+    ^Navigation^ | ^Mark^        | ^Actions^        | ^View^
+   -^----------^-+-^----^--------+-^-------^--------+-^----^-------
+     _p_:    ʌ   | _m_: mark     | _D_: delete      | _g_: refresh
+    _RET_: visit | _u_: unmark   | _S_: save        | _s_: sort
+     _n_:    v   | _*_: specific | _a_: all actions | _/_: filter
+   -^----------^-+-^----^--------+-^-------^--------+-^----^-------
+   "
+  ("n" ibuffer-forward-line)
+  ("RET" ibuffer-visit-buffer :color blue)
+  ("p" ibuffer-backward-line)
+  
+  ("m" ibuffer-mark-forward)
+  ("u" ibuffer-unmark-forward)
+  ("*" hydra-ibuffer-mark/body :color blue)
+
+  ("D" ibuffer-do-delete)
+  ("S" ibuffer-do-save)
+  ("a" hydra-ibuffer-action/body :color blue)
+  
+  ("g" ibuffer-update)
+  ("s" hydra-ibuffer-sort/body :color blue)
+  ("/" hydra-ibuffer-filter/body :color blue)
+  
+  ("o" ibuffer-visit-buffer-other-window "other window" :color blue)
+  ("q" quit-window "quit ibuffer" :color blue)
+  ("." nil "toggle hydra" :color blue))
+
+(defhydra hydra-ibuffer-mark (:color teal :columns 5
+				     :after-exit (hydra-ibuffer-main/body))
+  "Mark"
+  ("*" ibuffer-unmark-all "unmark all")
+  ("M" ibuffer-mark-by-mode "mode")
+  ("m" ibuffer-mark-modified-buffers "modified")
+  ("u" ibuffer-mark-unsaved-buffers "unsaved")
+  ("s" ibuffer-mark-special-buffers "special")
+  ("r" ibuffer-mark-read-only-buffers "read-only")
+  ("/" ibuffer-mark-dired-buffers "dired")
+  ("e" ibuffer-mark-dissociated-buffers "dissociated")
+  ("h" ibuffer-mark-help-buffers "help")
+  ("z" ibuffer-mark-compressed-file-buffers "compressed")
+  ("b" hydra-ibuffer-main/body "back" :color blue))
+
+(defhydra hydra-ibuffer-action (:color teal :columns 4
+				       :after-exit
+				       (if (eq major-mode 'ibuffer-mode)
+					   (hydra-ibuffer-main/body)))
+  "Action"
+  ("A" ibuffer-do-view "view")
+  ("E" ibuffer-do-eval "eval")
+  ("F" ibuffer-do-shell-command-file "shell-command-file")
+  ("I" ibuffer-do-query-replace-regexp "query-replace-regexp")
+  ("H" ibuffer-do-view-other-frame "view-other-frame")
+  ("N" ibuffer-do-shell-command-pipe-replace "shell-cmd-pipe-replace")
+  ("M" ibuffer-do-toggle-modified "toggle-modified")
+  ("O" ibuffer-do-occur "occur")
+  ("P" ibuffer-do-print "print")
+  ("Q" ibuffer-do-query-replace "query-replace")
+  ("R" ibuffer-do-rename-uniquely "rename-uniquely")
+  ("T" ibuffer-do-toggle-read-only "toggle-read-only")
+  ("U" ibuffer-do-replace-regexp "replace-regexp")
+  ("V" ibuffer-do-revert "revert")
+  ("W" ibuffer-do-view-and-eval "view-and-eval")
+  ("X" ibuffer-do-shell-command-pipe "shell-command-pipe")
+  ("b" nil "back"))
+
+(defhydra hydra-ibuffer-sort (:color amaranth :columns 3)
+  "Sort"
+  ("i" ibuffer-invert-sorting "invert")
+  ("a" ibuffer-do-sort-by-alphabetic "alphabetic")
+  ("v" ibuffer-do-sort-by-recency "recently used")
+  ("s" ibuffer-do-sort-by-size "size")
+  ("f" ibuffer-do-sort-by-filename/process "filename")
+  ("m" ibuffer-do-sort-by-major-mode "mode")
+  ("b" hydra-ibuffer-main/body "back" :color blue))
+
+(defhydra hydra-ibuffer-filter (:color amaranth :columns 4)
+  "Filter"
+  ("m" ibuffer-filter-by-used-mode "mode")
+  ("M" ibuffer-filter-by-derived-mode "derived mode")
+  ("n" ibuffer-filter-by-name "name")
+  ("c" ibuffer-filter-by-content "content")
+  ("e" ibuffer-filter-by-predicate "predicate")
+  ("f" ibuffer-filter-by-filename "filename")
+  (">" ibuffer-filter-by-size-gt "size")
+  ("<" ibuffer-filter-by-size-lt "size")
+  ("/" ibuffer-filter-disable "disable")
+  ("b" hydra-ibuffer-main/body "back" :color blue))
+
+(define-key ibuffer-mode-map "." 'hydra-ibuffer-main/body)
+(add-hook 'ibuffer-hook #'hydra-ibuffer-main/body)
+ #+END_SRC
+
+***** Rectangle 
+
+ #+BEGIN_SRC emacs-lisp :results none
+   (defhydra hydra-rectangle (:body-pre (rectangle-mark-mode 1)
+                                        :color pink
+                                        :hint nil
+                                        :post (deactivate-mark))
+     "
+      ^_k_^       _w_ copy      _o_pen       _N_umber-lines            |\\     -,,,--,,_
+    _h_   _l_     _y_ank        _t_ype       _e_xchange-point          /,`.-'`'   ..  \-;;,_
+      ^_j_^       _d_ kill      _c_lear      _r_eset-region-mark      |,4-  ) )_   .;.(  `'-'
+    ^^^^          _u_ndo        _g_ quit     ^ ^                     '---''(./..)-'(_\_)
+    "
+     ("k" rectangle-previous-line)
+     ("j" rectangle-next-line)
+     ("h" rectangle-backward-char)
+     ("l" rectangle-forward-char)
+     ("d" kill-rectangle)                    ;; C-x r k
+     ("y" yank-rectangle)                    ;; C-x r y
+     ("w" copy-rectangle-as-kill)            ;; C-x r M-w
+     ("o" open-rectangle)                    ;; C-x r o
+     ("t" string-rectangle)                  ;; C-x r t
+     ("c" clear-rectangle)                   ;; C-x r c
+     ("e" rectangle-exchange-point-and-mark) ;; C-x C-x
+     ("N" rectangle-number-lines)            ;; C-x r N
+     ("r" (if (region-active-p)
+              (deactivate-mark)
+            (rectangle-mark-mode 1)))
+     ("u" undo nil)
+     ("g" nil))      ;; ok
+ #+END_SRC
+
+*** COMMENT Keychord
+#+BEGIN_SRC emacs-lisp :results none
+(use-package key-chord
+  :defer nil
+  :config (progn
+	    (key-chord-mode t)
+	    (key-chord-define-global "9o" 'other-window)
+	    (key-chord-define-global "`b" 'ido-switch-buffer)
+	    (key-chord-define-global "`f" 'find-file)
+	    (key-chord-define-global "`t" 'beginning-of-buffer)
+	    (key-chord-define-global ",."
+				     (defhydra kdm/fill-unfill-paragraph (:color blue)
+				       "kdm/fill-unfill-paragraph"
+				       ("f" fill-paragraph "fill paragraph")
+				       ("F" fill-region "fill region")
+				       ("u" unfill-paragraph "unfill")
+				       ("t" toggle-truncate-lines "toggle")
+				       ("q" nil "nil")))))
+#+END_SRC
+*** COMMENT Yasnippet
+#+BEGIN_SRC emacs-lisp :results none
+(use-package yasnippet
+  :if (not noninteractive)
+  :defer nil
+  :config (progn
+            (yas-global-mode t)
+	    ))
+#+END_SRC
+***  Highlight Numbers
+#+BEGIN_SRC emacs-lisp :results none
+(use-package highlight-numbers
+  :commands highlight-numbers-mode
+  :init (add-hook 'prog-mode-hook 'highlight-numbers-mode))
+#+END_SRC
+*** COMMENT WriteGood mode
+https://github.com/bnbeckwith/writegood-mode
+#+BEGIN_SRC emacs-lisp :results none
+(setq kdm/weasel-words '("actually" "basically" "easily" "easy" "simple" "simply"
+			 "actionable" "somewhat" "small" "large" "smaller" "larger" 
+			 "big" "bigger"))
+
+(use-package writegood-mode
+ :commands writegood-mode
+ :diminish writegood-mode
+ :bind (("\C-cw" . writegood-mode))
+ :config (setq writegood-weasel-words (append writegood-weasel-words kdm/weasel-words))
+ :init (add-hook 'org-mode-hook 'writegood-mode)
+)
+#+END_SRC
+
+** COMMENT Personal Keymap
+http://pragmaticemacs.com/emacs/use-your-digits-and-a-personal-key-map-for-super-shortcuts/
+#+BEGIN_SRC emacs-lisp :results none
+(dotimes (n 10) ;; unset C- and M- digit keys
+  (global-unset-key (kbd (format "C-%d" n)))
+  (global-unset-key (kbd (format "M-%d" n)))
+  )
+
+(define-prefix-command 'kdm-map)
+(global-set-key (kbd "C-0") 'kdm-map)
+
+(define-key kdm-map (kbd "m") 'mu4e)
+;;(define-key kdm-map (kbd "s") 'kdm/my-sig)
+
+#+END_SRC
+
+** COMMENT Greek Keybindings
+#+BEGIN_SRC emacs-lisp :results none
+(global-set-key (kbd "M-g a") "α")
+(global-set-key (kbd "M-g b") "β")
+(global-set-key (kbd "M-g g") "γ")
+(global-set-key (kbd "M-g d") "δ")
+(global-set-key (kbd "M-g e") "ε")
+(global-set-key (kbd "M-g z") "ζ")
+(global-set-key (kbd "M-g h") "η")
+(global-set-key (kbd "M-g q") "θ")
+(global-set-key (kbd "M-g i") "ι")
+(global-set-key (kbd "M-g k") "κ")
+(global-set-key (kbd "M-g l") "λ")
+(global-set-key (kbd "M-g m") "μ")
+(global-set-key (kbd "M-g n") "ν")
+(global-set-key (kbd "M-g x") "ξ")
+(global-set-key (kbd "M-g o") "ο")
+(global-set-key (kbd "M-g p") "π")
+(global-set-key (kbd "M-g r") "ρ")
+(global-set-key (kbd "M-g s") "σ")
+(global-set-key (kbd "M-g t") "τ")
+(global-set-key (kbd "M-g u") "υ")
+(global-set-key (kbd "M-g f") "ϕ")
+(global-set-key (kbd "M-g j") "φ")
+(global-set-key (kbd "M-g c") "χ")
+(global-set-key (kbd "M-g y") "ψ")
+(global-set-key (kbd "M-g w") "ω")
+(global-set-key (kbd "M-g A") "Α")
+(global-set-key (kbd "M-g B") "Β")
+(global-set-key (kbd "M-g G") "Γ")
+(global-set-key (kbd "M-g D") "Δ")
+(global-set-key (kbd "M-g E") "Ε")
+(global-set-key (kbd "M-g Z") "Ζ")
+(global-set-key (kbd "M-g H") "Η")
+(global-set-key (kbd "M-g Q") "Θ")
+(global-set-key (kbd "M-g I") "Ι")
+(global-set-key (kbd "M-g K") "Κ")
+(global-set-key (kbd "M-g L") "Λ")
+(global-set-key (kbd "M-g M") "Μ")
+(global-set-key (kbd "M-g N") "Ν")
+(global-set-key (kbd "M-g X") "Ξ")
+(global-set-key (kbd "M-g O") "Ο")
+(global-set-key (kbd "M-g P") "Π")
+(global-set-key (kbd "M-g R") "Ρ")
+(global-set-key (kbd "M-g S") "Σ")
+(global-set-key (kbd "M-g T") "Τ")
+(global-set-key (kbd "M-g U") "Υ")
+(global-set-key (kbd "M-g F") "Φ")
+(global-set-key (kbd "M-g J") "Φ")
+(global-set-key (kbd "M-g C") "Χ")
+(global-set-key (kbd "M-g Y") "Ψ")
+(global-set-key (kbd "M-g W") "Ω")
+#+END_SRC
+
+  
+* Org Mode
+** Most important files for the quarter
+    :LOGBOOK:
+    - State "URGENT"     from              [2019-07-04 Thu 13:36]
+    :END:
+#+BEGIN_SRC emacs-lisp 
+  (message "JM:  setting up org mode critical files")
+    (setq-default org-directory "~/org/")
+
+    (setq org-agenda-files
+      ; (list "work/" "current/" "family/" "google-calendar/" "old/" "other/" "teaching/")
+  	(list (concat org-directory "work/")
+                (concat org-directory "current/")
+  	      (concat org-directory "family/")
+  					;(concat org-directory "google-calendar")
+  	      (concat org-directory "other/")
+  	      (concat org-directory "teaching/")
+  	      )
+  	)
+      ;; jm-org-teaching-files jm-org-writing-files)
+    
+
+
+  (setq jm-org-teaching-files 		  
+          (list  "current/teaching.org"
+                 "current/access-teaching.org"
+                ;;  "teaching/340.trello"
+                ;;  "teaching/cse340-w20.trello"
+                ))
+
+    (setq jm-org-writing-files 		  
+          (list  "current/ref-letters.org" 
+                "current/writing.org"
+                "work/reviews.org"
+                 "current/funding.org"))
+
+    (setq jm-org-current-projects
+          (list "current/create.org"
+                "current/students.org"
+                "current/knitting.org"
+                "other/loans.org"
+                "work/irb.org"
+                "work/reimbursements.org"
+                "other/3dprinter.org"
+                "current/todos.org"))
+
+    (setq jm-org-family-files
+          (list "family/anind.org"
+                "current/birthdays.org"
+                "family/donations.org"
+                "family/finances.org"
+                "family/me.org"
+                "family/gifts.org"
+                "current/honeydo.org"
+                "family/kids.org"
+                "family/chickens.org"
+                "current/health.org"
+                "family/travel-planning.org"))
+
+  (setq jm-org-critical-files (append jm-org-writing-files jm-org-teaching-files jm-org-current-projects))
+
+    (setq jm-org-clocktable-files
+          org-agenda-files)
+  ;	  (append jm-org-writing-files
+  ;		  (list "work/create.org"
+  ;			"work/administration.org"
+  ;			"work/students.org"
+  ;			"other/todos.org"
+  ;			"family/health.org"
+  ;			"family/kids.org"
+  ;			"family/honeydo.org"
+  ;			"family/travel-planning.org"
+  ;			"family/gifts.org")))
+
+  (defun jm-org-clocktable-files () "return timekeeping org files"
+    (mapcar (lambda (s) (concat org-directory s)) jm-org-clocktable-files))
+
+  (setq jm-calendar (list (concat org-directory "google-calendar")))
+
+  #+END_SRC
+
+#+RESULTS:
+| ~/org/current | ~/org/work | ~/org/teaching | ~/org/family | ~/org/other | ~/org/schedule |
+   
+** Org Loading
+:PROPERTIES:
+:header-args:emacs-lisp+: :tangle no
+:header-args:emacs-lisp+: :noweb-ref org-config
+:END:
+#+BEGIN_SRC emacs-lisp :tangle yes :noweb-ref nil
+  (message "JM:  Setting up org mode")
+  (message (format-time-string "%Y-%m-%d %H:%M:%S"))
+
+  (use-package org
+    ;; :load-path "~/local/src/org-mode/lisp"
+    :ensure org-contrib
+    ;ensure org-macs
+    :ensure org-ql
+    :hook ((org-mode . flyspell-mode)
+  	   (org-mode . visual-line-mode))
+    :init
+    (setq org-directory "~/org/")
+
+    <<org-init>>
+
+    :config
+    (add-to-list 'auto-mode-alist '("\\.org_archive" . org-mode))
+
+    ;(require 'org-install)
+    ;; Enable habit tracking (and a bunch of other modules)
+    (use-package org-autolist)
+    (use-package htmlize)
+
+    (add-hook 'org-mode-hook (lambda () (org-autolist-mode)))
+
+    ; (setq org-id-link-to-org-use-id 'create-if-interactive-and-no-custom-id)
+    ; (setq org-id-method 'ts)
+
+    (setq org-agenda-span 8)
+    (setq org-agenda-ndays 8)
+    (setq org-deadline-warning-days 3)
+    (setq org-agenda-show-all-dates t)
+    (setq org-agenda-skip-additional-timestamps-same-entry t)
+    (setq org-agenda-skip-function-global '(org-agenda-skip-entry-if 'todo '("CANCELLED" "DONE" "✅" "SUBMITTED" "ACCEPTED")))
+    (setq org-agenda-skip-deadline-if-done t)
+    ; (setq org-agenda-skip-scheduled-if-done t)
+    (setq org-agenda-skip-scheduled-if-deadline-is-shown t)
+    (setq org-agenda-start-on-weekday nil)
+    ; (setq org-reverse-note-order t)
+    (setq org-enforce-todo-dependencies t)
+    (setq org-enforce-todo-checkbox-dependencies t)
+    (setq org-agenda-dim-blocked-tasks t)
+    ; (setq org-agenda-todo-ignore-deadlines nil)
+    ; (setq org-agenda-todo-ignore-scheduled nil)
+    ; (setq org-agenda-todo-ignore-timestamp nil)
+    ; (setq org-agenda-todo-ignore-with-date nil)
+    ; (setq org-agenda-todo-ignore-honor-ignore-options nil)
+    (setq org-agenda-current-time-string "Current Time")
+    (setq org-agenda-tags-column -105)
+    ;;(setq org-agenda-time-grid '((daily today require-timed) (08:00 09:00 10:00 11:0 12:00) "" ""))
+    (setq org-agenda-time-grid '((daily today require-timed) () nil nil))
+    (setq org-agenda-use-time-grid t)
+    (setq org-fill-context-prefix nil)
+    (setq org-agenda-format-date "%Y-%m-%d (%a)")
+    (setq export-latex-table-caption-above nil)
+    (setq org-hide-block-startup t)
+    (setq org-startup-with-inline-images "inlineimages")
+    (setq org-latex-preview-ltxpng-directory "~/tmp/ltxpng")
+    (setq org-format-latex-options (plist-put org-format-latex-options :scale 1.5))
+    ;; (setq org-catch-invisible-edits 'smart)
+    (setq org-catch-invisible-edits 'show-and-error)
+    (setq org-image-actual-width 500)
+    (setq org-cycle-separator-lines 0)
+    (setq org-indirect-buffer-display 'new-frame)
+    (setq org-display-custom-times t)
+    (setq org-time-stamp-custom-formats '("<%m/%d/%y %a>" . "<%m/%d/%y %a %I:%M %p>"))
+    ;;(setq search-invisible t) ;; search inside links
+    (setq org-special-ctrl-a/e t)
+    (setq org-export-with-broken-links t)
+    (setq org-tags-column -66)
+    (setq org-yank-adjusted-subtrees nil)
+    (setq org-table-header-line-mode t)
+    (setq org-support-shift-select t)
+    (setq org-display-remote-inline-images 'cache)
+    ;(setq org-todo-state-tags-triggers
+    ;'(("CANCELLED" ("ARCHIVE" . t)))) 
+
+    (setq org-ctrl-k-protect-subtree t)
+
+    (setq org-drawers '("PROPERTIES" "CLOCK" "LOGBOOK" "RESULTS"))
+    (setq org-drawers (append org-drawers '("NOTES" "COMMENTS" "DRAWER")))
+    (setq org-log-into-drawer t)  ;; Use log drawers
+
+    ;; @note; !timestamp; enter/leave; leave triggered iff entered state doesn't log. 
+    ;; ♻️❕❎ ⚠️ ✔︎ ✘ 
+    (setq org-todo-keywords
+      '((sequence "REPORT" "BUG" "KNOWNCAUSE" "|" "FIXED")
+  	(sequence "|" "CANCELLED (c!)")
+  	(sequence "️URGENT(u!)" "IMPORTANT(i@/@)" "NOT IMPORTANT(n!)" "|" "DONE" "✅(.)")
+  	(sequence "WAITING(w@/!)" "|" )
+  	(sequence "PRINT(p/!)" "|" )
+  	(sequence "SUBMITTED(s)" "|"  "︎ACCEPTED(a)")
+  	))
+
+    ;(setq org-log-done 'note
+    ;	  org-log-reschedule 'note
+    ;	  org-log-delschedule 'note
+    ;	  org-log-redeadline 'note
+    ;	  org-log-deldeadline 'note
+    ;	  org-log-refile 'note)
+
+    (setq org-tag-persistent-alist '(("@create" . ?c) ("@work" . ?w) ("@anind" . ?a) 
+  		    ("@jen" . ?j) ("@liz" . ?l) ("@arun" . ?r) ("@kavi" . ?k)
+  		    ("@kathleen" . ?q) ("@tony" . ?y) ("@olivia" . ?o) ("@kathleen" . ?k)
+  		    ("@home" . ?h) ("@teaching" . ?t) ("@funding" . ?f) 
+  		    ("read") ("write") ("code") ("call") ("research")
+  		    ("short") ("long") ("finance") 
+  		    ("@phone" . ?p)
+  		    )) 
+
+    ;; Sorting order for tasks on the agenda
+    (setq org-agenda-sorting-strategy
+  	  (quote ((agenda time-up priority-down todo-state-up)
+  		  (todo priority-down)
+  		  (tags priority-down)
+  		  )))
+
+
+    ;; http://orgmode.org/manual/Link-abbreviations.html#Link-abbreviations
+    (setq org-link-abbrev-alist
+  	  '(("google"    . "http://www.google.com/search?q=")
+  	    ("map"       . "http://maps.google.com/maps?q=%s")
+  	    ;("mus"       . "mu4e:query:%s")
+  	    ))
+
+    <<org-config>>
+
+    )
+#+END_SRC
+
+** Agenda
+*** Custom Agenda Views
+#+BEGIN_SRC emacs-lisp 
+    (message "JM: setting up org agendas")
+    (message (format-time-string "%Y-%m-%d %H:%M:%S"))
+    (defun my-org-agenda ()
+      "Display the custom agenda."
+      (interactive)
+      (switch-to-buffer "*Org Agenda*")
+      (org-agenda nil "e" nil)
+      (delete-other-windows)
+     )
+
+
+    (setq org-agenda-custom-commands
+    	'(
+    	  ("i" "Max info"  
+    	   (
+    	    (tags-todo "+DEADLINE<=\"<+3d>\""
+    		       ((org-agenda-overriding-header "Deadline <= 3 Days")))
+    	    (agenda "" ((org-agenda-span 1)
+    			(org-agenda-overriding-header "Scheduled Today")
+    			(org-deadline-warning-days 0)
+    			;(org-agenda-skip-scheduled-if-done t)
+    			;(org-agenda-skip-deadline-if-done t)		      
+    			;(org-agenda-skip-timestamp-if-done t)
+    			))
+    	    (todo "WAITING|DELEGATED")
+    	    (todo "IMPORTANT")
+    	    (todo "PRINT")
+    	    (agenda "" ((org-agenda-start-day "+1d")
+    			(org-agenda-overriding-header "Upcoming")
+    			;(org-agenda-skip-scheduled-if-done t)
+    			;(org-agenda-skip-deadline-if-done t)		      
+    			;(org-agenda-skip-timestamp-if-done t)
+    			;(org-deadline-warning-days 0)
+    			))
+      	(todo "NOT IMPORTANT")
+    	    ))
+    	  ("u" "Urgent and Important"
+    	   (
+    	    (todo "IMPORTANT")
+    	    (todo "URGENT")
+    	    ))
+    	  ("s" "Stuck"
+    	   ((stuck ""
+    		   ((org-agenda-files jm-org-critical-files))
+    		   (org-agenda-overriding-header "Stuck work projects:")
+    		   (org-tags-list-sublevels nil)		   
+    		   )))
+    	  ("w" "Writing"
+    	   ((todo "URGENT"
+    		  ((org-agenda-files jm-org-writing-files))
+    		  )
+    	    (todo "IMPORTANT"
+    		  ((org-agenda-files jm-org-writing-files))
+    		  )
+    	    (todo "SUBMITTED"
+    		  ((org-agenda-skip-function '(org-agenda-skip-entry-if 'todo '("CANCELED" "DONE" "✅" "ACCEPTED"))))
+    		  ((org-agenda-files jm-org-writing-files))
+    		  )
+    	    (todo "WAITING|DELEGATED"
+    	      ((org-agenda-files jm-org-writing-files))
+    		  )
+    	    (agenda "" (
+    			(org-agenda-files jm-org-writing-files)
+    			;(org-agenda-skip-scheduled-if-done t)
+    			;(org-agenda-skip-deadline-if-done t)		      
+    			(org-deadline-warning-days 7)))
+    	    ))
+    	    ("t" "Teaching" 
+    	     ((todo "URGENT"
+    		    ((org-agenda-files jm-org-teaching-files)))
+    	      (todo "IMPORTANT"
+    		    ((org-agenda-files jm-org-teaching-files)))
+    	      (todo "WAITING|DELEGATED"
+    		    ((org-agenda-files jm-org-teaching-files))) 
+    	      (todo "SUBMITTED"
+    		    ((org-agenda-files jm-org-teaching-files)))
+    	      (agenda "" (
+    		 (org-agenda-files jm-org-teaching-files)
+    		 (org-agenda-span 7)
+    		 (org-agenda-start-on-weekday nil)
+    		 ;(org-agenda-skip-scheduled-if-done t)
+    		 ;(org-agenda-skip-deadline-if-done t)		      
+    		 (org-deadline-warning-days 7) ))     
+    	      ))
+    	    ("c" "My Custom Agenda"
+    	     ((tags "REFILE" ((org-agenda-overriding-header "REFILE")))
+    	      (tags-todo "+DEADLINE<=\"<+3d>\""
+    			 ((org-agenda-overriding-header "Deadline <= 3 Days")
+    			  ))
+    	      (todo "INPROGRESS" ((org-agenda-overriding-header "In Progress")))
+    	      (todo "WAITING|VERIFY" ((org-agenda-overriding-header "Waiting or Verify")))
+    	      (agenda "" (
+    			  (org-agenda-span 1)
+    			  (org-agenda-overriding-header "Scheduled Today")
+    			  (org-deadline-warning-days 0)
+    			  ;(org-agenda-skip-scheduled-if-done t)
+    			  ;(org-agenda-skip-deadline-if-done t)		      
+    			  (org-agenda-skip-timestamp-if-done t)
+    			  ))
+    	      (agenda "" (
+    			  (org-agenda-start-day "+1d")
+    			  (org-agenda-overriding-header "Upcoming")
+    			  ;(org-agenda-skip-timestamp-if-done t)
+    			  (org-deadline-warning-days 0)
+    			  ;(org-agenda-skip-scheduled-if-done t)
+    			  ;(org-agenda-skip-deadline-if-done t)		      
+    			  ))
+    	      (todo "SOMEDAY" ((org-agenda-overriding-header "Someday"))))
+    	       nil ("~/Downloads/c-agenda.txt"))
+    	    ("p" "Printable Agenda" agenda "" nil ("~/Downloads/txt-agenda.txt"))
+    	    ))
+#+END_SRC
+*** COMMENT Ignore empty sections
++ See: [[mu4e:msgid:871thfnrh1.fsf@kmlap.domain.org][Re: feature request for empty blocks in customized agenda]]
++ https://lists.gnu.org/archive/html/emacs-orgmode/2015-06/msg00267.html
+#+BEGIN_SRC emacs-lisp
+(defun org-agenda-delete-empty-blocks ()
+  "Remove empty agenda blocks.
+  A block is identified as empty if there are fewer than 2
+  non-empty lines in the block (excluding the line with
+  `org-agenda-block-separator' characters)."
+  (when org-agenda-compact-blocks
+    (user-error "Cannot delete empty compact blocks"))
+  (setq buffer-read-only nil)
+  (save-excursion
+    (goto-char (point-min))
+    (let* ((blank-line-re "^\\s-*$")
+	   (content-line-count (if (looking-at-p blank-line-re) 0 1))
+	   (start-pos (point))
+	   (block-re (format "%c\\{10,\\}" org-agenda-block-separator)))
+      (while (and (not (eobp)) (forward-line))
+	(cond
+	 ((looking-at-p block-re)
+	  (when (< content-line-count 2)
+	    (delete-region start-pos (1+ (point-at-bol))))
+	  (setq start-pos (point))
+	  (forward-line)
+	  (setq content-line-count (if (looking-at-p blank-line-re) 0 1)))
+	 ((not (looking-at-p blank-line-re))
+	  (setq content-line-count (1+ content-line-count)))))
+      (when (< content-line-count 2)
+	(delete-region start-pos (point-max)))
+      (goto-char (point-min))
+      ;; The above strategy can leave a separator line at the beginning
+      ;; of the buffer.
+      (when (looking-at-p block-re)
+	(delete-region (point) (1+ (point-at-eol)))))))
+  (setq buffer-read-only t)
+
+(add-hook 'org-agenda-finalize-hook #'org-agenda-delete-empty-blocks)
+#+END_SRC
+** COMMENT Gcal Integration
+#+BEGIN_SRC emacs-lisp :results none
+	  (use-package org-gcal
+	    :ensure t
+	    :config
+	    (setq org-gcal-client-id "765605572063-fkt2n17emq71on3b9urqu83am84rca8u.apps.googleusercontent.com"
+		  org-gcal-client-secret "5aBwIvcRAGdTkxUZD3IS4vha"
+		  org-gcal-file-alist '(("jmankoff@cs.washington.edu" . "~/org/google-calendar/uw-calendar.org")
+					("jen.mankoff@gmail.com" . "~/org/google-calendar/gmail-calendar.org")
+					("
+  vdaa8m4v3d55vpgo90rs7oglls@group.calendar.google.com" . "~/org/google-calendar/santosh.org")))
+	    )
+	    
+	
+	(add-hook 'org-agenda-mode-hook (lambda () (org-gcal-sync) ))
+	(add-hook 'org-capture-after-finalize-hook (lambda () (org-gcal-sync)))
+#+END_SRC
+
+** Habits
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up org habits")
+  (message (format-time-string "%Y-%m-%d %H:%M:%S"))
+
+
+  (with-eval-after-load 'org
+    (add-to-list 'org-modules 'org-habit t))
+  (require 'org-habit)
+  (setq org-habit-show-habits-only-for-today nil)
+  (setq org-habit-graph-column 68)
+  (setq org-habit-show-habits t)
+  (setq org-habit-show-all-today t)
+  (setq org-habit-following-days 3)
+  (setq org-habit-preceding-days 7)
+#+END_SRC
+
+** COMMENT Faces
+#+BEGIN_SRC emacs-lisp :results none
+(set-face-attribute 'org-agenda-date-weekend nil
+                    :foreground nil
+                    :background nil
+                    ;;:box '(:color "gray" :line-width -1 :style nil)
+                    :bold t)
+
+#+END_SRC
+
+** COMMENT Org Searching
+#+BEGIN_SRC emacs-lisp :results none
+(setq org-agenda-text-search-extra-files
+      (directory-files-recursively  "~/org/" "*/*/*\.org_archive" "/Users/jmankoff/Google Drive/My Drive/org/"))
+#+END_SRC
+** Notifications
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up org notifications")
+  (use-package org-notifications
+    :after org
+    :config (org-notifications-start))
+#+END_SRC
+** Stuck Projects
+#+BEGIN_SRC emacs-lisp :results none
+  (setq org-stuck-projects
+        '("TODO={.+}/-DONE-ACCEPTED-CANCELLED" nil nil "SCHEDULED:\\|DEADLINE:"))
+
+  					;	'("/-INFO-DONE-ACCEPTED-CANCELLED" nil nil "SCHEDULED:\\|DEADLINE:\\@calendar"))
+  					;      '("TODO={.+}/-DONE-CANCELLED" nil nil "SCHEDULED:\\|DEADLINE:"))
+  					;      '("CANCELLED" "TODO"  "\\<IGNORE\\>")
+
+#+END_SRC
+**  Archiving
+
+CHECKME: Should this be =init= rather than =config=?
+
+#+BEGIN_SRC emacs-lisp
+  (message "JM: setting up org archiving")
+  (setq org-archive-location (concat org-directory "/archive/%s_archive::"))
+  ;; (define-key org-mode-map (kbd "C-c C-x C-s") nil)
+  ;;(setq org-archive-default-command 'org-archive-subtree) ;; C-c C-x C-a
+
+  ;;
+  ;; Archive subtrees under the same hierarchy as the original org file.
+  ;; Link: https://gist.github.com/Fuco1/e86fb5e0a5bb71ceafccedb5ca22fcfb
+  ;;
+
+  ;; From https://github.com/daviderestivo/emacs-config/blob/master/lisp/org-archive-subtree.el
+  ;; (require 'dash)
+  (use-package dash)
+  (defadvice org-archive-subtree (around fix-hierarchy activate)
+    (let* ((fix-archive-p (and (not current-prefix-arg)
+  			       (not (use-region-p))))
+  	   (afile  (car (org-archive--compute-location
+  			 (or (org-entry-get nil "ARCHIVE" 'inherit) org-archive-location))))
+  	   (buffer (or (find-buffer-visiting afile) (find-file-noselect afile))))
+      ad-do-it
+      (when fix-archive-p
+  	(with-current-buffer buffer
+  	  (goto-char (point-max))
+  	  (while (org-up-heading-safe))
+  	  (let* ((olpath (org-entry-get (point) "ARCHIVE_OLPATH"))
+  		 (path (and olpath (split-string olpath "/")))
+  		 (level 1)
+  		 tree-text)
+  	    (when olpath
+  	      (org-mark-subtree)
+  	      (setq tree-text (buffer-substring (region-beginning) (region-end)))
+  	      (let (this-command) (org-cut-subtree))
+  	      (goto-char (point-min))
+  	      (save-restriction
+  		(widen)
+  		(-each path
+  		  (lambda (heading)
+  		    (if (re-search-forward
+  			 (rx-to-string
+  			  `(: bol (repeat ,level "*") (1+ " ") ,heading)) nil t)
+  			(org-narrow-to-subtree)
+  		      (goto-char (point-max))
+  		      (unless (looking-at "^")
+  			(insert "\n"))
+  		      (insert (make-string level ?*)
+  			      " "
+  			      heading
+  			      "\n"))
+  		    (cl-incf level)))
+  		(widen)
+  		(org-end-of-subtree t t)
+  		(org-paste-subtree level tree-text))))))))
+#+END_SRC
+** Babel
+(require 'org-babel)
+(require 'org-babel-init)
+(require 'org-babel-gnuplot)
+(require 'gnuplot)
+(use-package gnuplot)
+(setq gnuplot-program "/opt/homebrew/bin/gnuplot")
+
+*** COMMENT pyvenv: Activate
+#+BEGIN_SRC sh :results verbatim
+    (message "JM: setting up pyenv")
+    (use-package pyvenv
+    :init
+    (setenv "WORKON_HOME" "/home/kdm/local/anaconda/envs")
+    (pyvenv-mode 1)
+    (pyvenv-tracking-mode 1)
+    (pyvenv-workon "sci"))
+#+END_SRC
+#+RESULTS:
+*** COMMENT Jupyter
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up jupyter")
+  (use-package jupyter
+    :after org
+    :defer nil
+    :init 
+      (add-hook 'org-mode-hook (lambda () (jupyter-org-interaction-mode)))
+    :config (pyvenv-workon "sci")
+    (add-hook 'org-babel-after-execute-hook 'org-display-inline-images 'append)
+    :bind (:map jupyter-repl-mode-map
+		("C-n" . jupyter-repl-history-next)
+		("C-p" . jupyter-repl-history-previous))
+    :custom-face
+    (jupyter-repl-input-prompt ((t (:foreground "#000000"))))
+    (jupyter-repl-output-prompt ((t (:foreground "#000000"))))
+    (jupyter-repl-traceback ((t (:background "#FFFFFF"))))
+  )
+
+  (setq-default
+   ;; Don't warn me when guessing indent
+   python-indent-guess-indent-offset-verbose nil
+   ;; Don't enable native readline completion
+   ;; python-shell-completion-native-enable nil
+   )
+  
+    ;; (require 'comint)
+    ;; (define-key comint-mode-map [(control n)]
+    ;;   'comint-next-input)
+    ;; (define-key comint-mode-map [(control p)]
+    ;;   'comint-previous-input)
+    ;; 
+#+END_SRC
+
+*** Enable The following languages
+#+BEGIN_SRC emacs-lisp :results none
+  ;; code in Org
+  (message "JM: setting up languages")
+  (org-babel-do-load-languages
+   'org-babel-load-languages
+   '((emacs-lisp . t)   
+     (shell . t)
+     ;;(ipython . t)
+     (python . t)
+     (gnuplot . t)
+     ; (octave . t)
+     ; (dot . t)
+     ;; (latex . t)
+     (calc . t)
+     ;(typescript . t)
+     ;; (R . t)
+     ; (ditaa . t)
+     (makefile . t)
+     ;; (C . t)
+     ;; (jupyter . t)
+     ))
+
+  ;; (setq org-ditaa-jar-path "/usr/local/Cellar/ditaa/0.10/libexec/ditaa0_10.jar") 
+  (setq org-ditaa-jar-path "/usr/share/ditaa/ditaa.jar")
+
+#+END_SRC
+*** COMMENT Set some prefs
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up prefs")
+  (setq org-adapt-indentation nil)
+  (setq org-confirm-babel-evaluate nil) ;; don't ask to eval code
+  (setq org-src-fontify-natively t)
+  (setq org-edit-src-content-indentation 0)
+  (setq org-src-preserve-indentation t)
+  (setq org-src-tab-acts-natively t)
+  (setq org-src-strip-leading-and-trailing-blank-lines t)
+  (setq org-export-use-babel t)
+  (setq org-fontify-quote-and-verse-blocks t)
+
+  (setq org-babel-default-header-args
+	(cons '(:eval . "never-export")
+	      (assq-delete-all :eval org-babel-default-header-args)))
+
+  (setq org-babel-default-header-args
+	(cons '(:noweb . "never-export")
+	      (assq-delete-all :noweb org-babel-default-header-args)))
+
+  (setq org-babel-default-header-args
+	(cons '(:exports . "none")
+	      (assq-delete-all :exports org-babel-default-header-args)))
+#+END_SRC
+*** COMMENT Properly comment babel blocks with M-;
+https://lists.gnu.org/archive/html/emacs-orgmode/2013-11/msg00318.html
+#+BEGIN_SRC emacs-lisp :results none
+;; allow comment region in the code edit buffer (according to language)
+(defun my-org-comment-dwim (&optional arg)
+  (interactive "P")
+  (or (org-babel-do-key-sequence-in-edit-buffer (kbd "M-;"))
+      (comment-dwim arg)))
+
+;; make `C-c C-v C-x M-;' more convenient
+(define-key org-mode-map
+  (kbd "M-;") 'my-org-comment-dwim)
+#+END_SRC
+
+*** COMMENT EIN
+https://github.com/malb/emacs.d/blob/master/malb.org
+#+BEGIN_SRC emacs-lisp :results none
+(use-package ein
+  :commands 
+  (ein:jupyter-server-start ein:notebooklist-open ein:notebooklist-login ein:query-ipython-version)
+  :config
+  (progn
+    (require 'ein-loaddefs)
+    (require 'ein-notebook)
+    (require 'ein-subpackages)
+    (setq ein:use-auto-complete t
+	  ein:complete-on-dot nil
+	  ein:notebook-create-checkpoint-on-save t
+	  ein:completion-backend 'ein:use-company-backend
+	  ein:url-or-port '(8890 8889)
+	  ein:default-url-or-port 8890
+	  ein:console-args '("--simple-prompt")
+	  ein:console-security-dir "")
+    (add-hook 'find-file-hook
+	      (lambda ()
+		(when (eq major-mode 'ein:ipynb-mode)
+		  (call-interactively #'ein:process-find-file-callback))))
+   ))
+#+END_SRC
+
+*** COMMENT Python as IPython 
+#+BEGIN_SRC emacs-lisp :results none
+;;(setq org-babel-python-command "ipython --pylab=qt5 --pdb --nosep --classic --no-banner --no-confirm-exit")
+
+;; ;; https://github.com/jorgenschaefer/elpy/issues/191#issuecomment-42474850
+;; ;; make IPython work w/ Org
+;; (defadvice org-babel-python-evaluate
+;;     (around org-python-use-cpaste
+;;             (session body &optional result-type result-params preamble) activate)
+;;   "Add a %cpaste and '--' to the body, so that ipython does the right thing."
+;;   ;;(setq body (concat "%cpaste\n" body "\n--"))
+;;   ;;(setq body (concat "%cpaste -q\n" body "\n--\n"))
+;;   (setq body (concat "%cpaste -q\n" body "\n--"))
+;;   ad-do-it
+;;   (if (stringp ad-return-value)
+;;       (setq ad-return-value (replace-regexp-in-string "\\(^Pasting code; enter '--' alone on the line to stop or use Ctrl-D\.[\r\n]:*\\)" ""
+;;   ad-return-value))))
+#+END_SRC
+
+*** COMMENT shell: always show stderr
+http://kitchingroup.cheme.cmu.edu/blog/2015/01/04/Redirecting-stderr-in-org-mode-shell-blocks/
+#+BEGIN_SRC emacs-lisp :results none
+(setq org-babel-default-header-args:sh
+  '((:prologue . "exec 2>&1") (:epilogue . ":"))
+)
+#+END_SRC
+
+*** COMMENT ob-ipython
+https://github.com/gregsexton/ob-ipython
+#+BEGIN_SRC emacs-lisp :results none
+ (use-package ob-ipython
+   :ensure nil
+   :load-path (lambda () (expand-file-name "ob-ipython-upstream" scimax-dir))
+   :init (add-to-list 'exec-path "/usr/local/bin" t)
+   (require 'ob-ipython))
+   :config
+   (setq-default python-indent-offset 4)
+   (require 'comint)
+   (define-key comint-mode-map [(control n)]
+     'comint-next-input)
+   (define-key comint-mode-map [(control p)]
+     'comint-previous-input)
+   (add-hook 'org-babel-after-execute-hook 'org-display-inline-images 'append)
+   )
+  ;; (use-package company)
+  ;;(add-to-list 'company-backends 'company-ob-ipython)
+
+;;   ;; https://zwild.github.io/posts/ob-ipython-enhancement-completion-eldoc-help/
+;;   (defun run-python-first (&rest args)
+;;     "Start a inferior python if there isn't one."
+;;     (or (comint-check-proc "*Python*") (run-python)))
+  
+;;   (advice-add 'org-babel-execute:ipython :after
+;;               (lambda (body params)
+;;                 "Send body to `inferior-python'."
+;;                 (run-python-first)
+;;                 (python-shell-send-string body)))
+
+;;   (add-hook 'org-mode-hook
+;;             (lambda ()
+;;               (setq-local completion-at-point-functions
+;;                           '(pcomplete-completions-at-point python-completion-at-point))))
+
+;;  (defun ob-ipython-eldoc-function ()
+;;     (when (org-babel-where-is-src-block-head)
+;;       (python-eldoc-function)))
+
+;;   (add-hook 'org-mode-hook
+;;             (lambda ()
+;;               (setq-default eldoc-documentation-function 'ob-ipython-eldoc-function)))
+
+;; (defun ob-ipython-help (symbol)
+;;     (interactive (list (read-string "Symbol: " (python-eldoc--get-symbol-at-point))))
+;;     (unless (org-babel-where-is-src-block-head)
+;;       (error "Symbol is not in src block."))
+;;     (unless (ob-ipython--get-kernel-processes)
+;;       (error "There is no ob-ipython-kernal running."))
+;;     (when-let* ((processes  (ob-ipython--get-kernel-processes))
+;;                 (session (caar processes))
+;;                 (ret (ob-ipython--eval
+;;                       (ob-ipython--execute-request (format "help(%s)" symbol) session))))
+;;       (let ((result (cdr (assoc :result ret)))
+;;             (output (cdr (assoc :output ret))))
+;;         (let ((buf (get-buffer-create "*ob-ipython-doc*")))
+;;           (with-current-buffer buf
+;;             (let ((inhibit-read-only t))
+;;               (erase-buffer)
+;;               (insert output)
+;;               (goto-char (point-min))
+;;               (read-only-mode t)
+;;               (pop-to-buffer buf)))))))
+#+END_SRC
+
+*** COMMENT ob-async
+#+BEGIN_SRC emacs-lisp :results none
+(use-package ob-async)
+#+END_SRC
+
+*** COMMENT Fontify Babel Code Block
+#+BEGIN_SRC emacs-lisp :results none
+(custom-set-faces
+ '(org-block-begin-line
+   ((t (:background "#666666"))))
+ '(org-block
+   ((t (:background "#333333"))))
+ '(org-block-end-line
+   ((t (:background "#666666"))))
+)
+#+END_SRC
+** COMMENT Misc
+*** Strike Through Done
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up strikethrough done")
+  (setq org-fontify-done-headline t)
+  (custom-set-faces
+   '(org-done ((t (:foreground "PaleGreen"   
+			       :weight normal
+			       :strike-through t))))
+   ;;'(org-headline-done ((t (:strike-through t))))
+   ;; '(org-headline-done 
+   ;;   ((((class color) (min-colors 16) (background dark)) 
+   ;;     (:foreground "LightSalmon" :strike-through nil))))
+   )
+#+END_SRC
+
+*** Fontify checked boxes
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up fontify checked boxes")
+  (font-lock-add-keywords
+   'org-mode
+   `(("^[ \t]*\\(?:[-+*]\\|[0-9]+[).]\\)[ \t]+\\(\\(?:\\[@\\(?:start:\\)?[0-9]+\\][ \t]*\\)?\\[\\(?:X\\|\\([0-9]+\\)/\\2\\)\\][^\n]*\n\\)" 1 'org-headline-done prepend))
+   'append)
+#+END_SRC
+
+*** COMMENT Convert HTML to Org
+#+BEGIN_SRC emacs-lisp :results none
+(defun kdm/html2org-clipboard ()
+  "Convert clipboard contents from HTML to Org and then paste (yank)."
+  (interactive)
+  (kill-new (shell-command-to-string "osascript -e 'the clipboard as \"HTML\"' | perl -ne 'print chr foreach unpack(\"C*\",pack(\"H*\",substr($_,11,-3)))' | pandoc -f html -t json | pandoc -f json -t org"))
+  (yank))
+#+END_SRC
+
+*** COMMENT Highlight Math
+#+BEGIN_SRC emacs-lisp :results none
+(eval-after-load 'org
+  (setq org-highlight-latex-and-related '(latex entities script)))
+#+END_SRC
+
+*** COMMENT Wrap block in BEGIN...END tags
+http://pragmaticemacs.com/emacs/wrap-text-in-an-org-mode-block/
+#+BEGIN_SRC emacs-lisp :results none
+(defun kdm/org-wrap-selection ()
+  "Make a template at point."
+  (interactive)
+  (if (org-at-table-p)
+      (call-interactively 'org-table-rotate-recalc-marks)
+    (let* ((choices '(("s" . "SRC")
+                      ("e" . "EXAMPLE")
+                      ("q" . "QUOTE")
+                      ("c" . "CENTER")
+                      ("l" . "LaTeX")
+		      ("p" . "SRC python :results output :exports none")))
+           (key
+            (key-description
+             (vector
+              (read-key
+               (concat (propertize "Template type: " 'face 'minibuffer-prompt)
+                       (mapconcat (lambda (choice)
+                                    (concat (propertize (car choice) 'face 'font-lock-type-face)
+                                            ": "
+                                            (cdr choice)))
+                                  choices
+                                  ", ")))))))
+      (let ((result (assoc key choices)))
+        (when result
+          (let ((choice (cdr result)))
+            (cond
+             ((region-active-p)
+              (let ((start (region-beginning))
+                    (end (region-end)))
+                (goto-char end)
+                (insert "#+END_" choice "\n")
+                (goto-char start)
+                (insert "#+BEGIN_" choice "\n")))
+             (t
+              (insert "#+BEGIN_" choice "\n")
+              (save-excursion (insert "#+END_" choice))))))))))
+
+;;bind to key
+;;(define-key org-mode-map (kbd "C-<") 'kdm/org-wrap-selection)
+#+END_SRC
+
+*** COMMENT Collapsed Segment Character
+http://endlessparentheses.com/changing-the-org-mode-ellipsis.html
+Other interesting characters are ▼, ↴, ⬎, ⤷, ⤵, and ⋱.
+#+BEGIN_SRC emacs-lisp :results none
+(setq org-ellipsis " ▼")
+#+END_SRC
+
+*** COMMENT Add all Org files to agenda when saving
+http://fgiasson.com/blog/index.php/2016/06/21/optimal-emacs-settings-for-org-mode-for-literate-programming/?utm_content=36384675&utm_medium=social&utm_source=twitter
+#+BEGIN_SRC emacs-lisp :results none
+(defun to-agenda-on-save-org-mode-file()
+  (when (string= (message "%s" major-mode) "org-mode")
+    (org-agenda-file-to-front)))
+
+(add-hook 'after-save-hook 'to-agenda-on-save-org-mode-file)
+#+END_SRC
+
+*** COMMENT Pretty Tables
+#+BEGIN_SRC emacs-lisp :results none
+(load-file "~/.emacs.d/third_party/org-pretty-table.el")
+#+END_SRC
+
+
+|-------+---------|
+| fooo  | bar     |
+|-------+---------|
+| Hello | Goodbye |
+|-------+---------|
+
+*** COMMENT View PDFs w/ Okular
+#+BEGIN_SRC emacs-lisp :results none
+(eval-after-load "org"
+  '(progn
+     ;; .txt files aren't in the list initially, but in case that changes
+     ;; in a future version of org, use if to avoid errors
+     ;; Change .pdf association directly within the alist
+     (setcdr (assoc "\\.pdf\\'" org-file-apps) "okular %s")))
+#+END_SRC
+
+*** COMMENT Screenshots
+:PROPERTIES:
+:ID:       6b4cc542-6d7a-4db2-8dcf-d239312be680
+:END:
+#+BEGIN_SRC emacs-lisp :results verbatim
+(use-package org-attach-screenshot
+  :config 
+  ;;(setq org-attach-screenshot-command-line "import %f") ;; default
+  (setq org-attach-screenshot-command-line "maim -s %f")
+  (setq org-attach-screenshot-relative-links t)
+  (setq org-attach-screenshot-dirfunction
+	(lambda () 
+	  (progn (assert (buffer-file-name))
+		 (concat default-directory "images"))))
+)
+#+END_SRC
+
+*** COMMENT Surround text w/ characters
+https://github.com/alphapapa/unpackaged.el#surround-region-with-emphasis-or-syntax-characters
+#+BEGIN_SRC emacs-lisp :results none
+(defmacro unpackaged/def-org-maybe-surround (&rest keys)
+  "Define and bind interactive commands for each of KEYS that surround the region or insert text.
+Commands are bound in `org-mode-map' to each of KEYS.  If the
+region is active, commands surround it with the key character,
+otherwise call `org-self-insert-command'."
+  `(progn
+     ,@(cl-loop for key in keys
+                for name = (intern (concat "unpackaged/org-maybe-surround-" key))
+                for docstring = (format "If region is active, surround it with \"%s\", otherwise call `org-self-insert-command'." key)
+                collect `(defun ,name ()
+                           ,docstring
+                           (interactive)
+                           (if (region-active-p)
+                               (let ((beg (region-beginning))
+                                     (end (region-end)))
+                                 (save-excursion
+                                   (goto-char end)
+                                   (insert ,key)
+                                   (goto-char beg)
+                                   (insert ,key)))
+                             (call-interactively #'org-self-insert-command)))
+                collect `(define-key org-mode-map (kbd ,key) #',name))))
+
+(unpackaged/def-org-maybe-surround "~" "=" "*" "/" "+")
+#+END_SRC
+
+** Trello 
+#+BEGIN_SRC emacs-lisp
+(message "JM: setting up org trello")
+(message (format-time-string "%Y-%m-%d %H:%M:%S"))
+(use-package org-trello
+  :after org
+  :init     
+    (add-to-list 'auto-mode-alist '("\\.trello$" . org-mode))
+    (add-hook 'org-mode-hook
+	      (lambda ()
+		(let ((filename (buffer-file-name (current-buffer))))
+		  (when (and filename (string= "trello" (file-name-extension filename)))
+		    (org-trello-mode)))))
+  :config 
+    (message "config org-trello")
+    (setq org-trello-current-prefix-keybinding "C-c t")
+    )
+#+END_SRC
+
+
+#+RESULTS:
+: t    
+
+** COMMENT Org-TOC 
+#+BEGIN_SRC emacs-lisp :results none
+(use-package org-make-toc
+  :config 
+  (setq org-make-toc-filename-prefix nil))
+#+END_SRC
+** COMMENT Refile
+#+BEGIN_SRC emacs-lisp :results none
+;;(setq org-refile-targets '((org-agenda-files . (:level . 1))))
+; Targets include this file and any file contributing to the agenda - up to 9 levels deep
+(setq org-refile-targets '((nil :maxlevel . 2) (org-agenda-files :maxlevel . 2)))
+; Use full outline paths for refile targets - we file directly with IDO
+(setq org-refile-use-outline-path t)
+; Targets complete directly with IDO
+(setq org-outline-path-complete-in-steps nil)
+; Allow refile to create parent tasks with confirmation
+(setq org-refile-allow-creating-parent-nodes (quote confirm))
+; Use IDO for both buffer and file completion and ido-everywhere to t
+(setq org-completion-use-ido t)
+
+
+#+END_SRC
+** Clocking
+#+BEGIN_SRC emacs-lisp :results none
+    (message "JM: setting up org clocking")
+    (message (format-time-string "%Y-%m-%d %H:%M:%S"))
+    (setq org-clock-into-drawer "CLOCK")
+    (setq org-after-todo-state-change-hook '(org-clock-out-if-current))
+    (setq org-clock-persist 'history) 
+    (org-clock-persistence-insinuate) 
+    ; (setq org-agenda-columns-add-appointments-to-effort-sum t)
+    (setq org-columns-default-format "%40ITEM(Task) %TAGS %3PRIORITY %TODO %7Effort(Effort){:} %10CLOCKSUM  %10CLOCKSUM_T ")
+    (setq org-clock-idle-time 10)
+    (setq org-time-clocksum-format (quote (:hours "%d" :require-hours t :minutes ":%02d" :require-minutes t)))
+    ;; Agenda clock report parameters
+  ;(setq org-agenda-clockreport-parameter-plist
+  ;	'(:link t :maxlevel 6 :fileskip0 t :compact t :narrow 60 :score 0))
+  (setq org-clocktable-default-properties '(:link t :scope agenda :compact t :block thismonth :emphasize t))
+  
+#+END_SRC
+
+** COMMENT Speed Commands
+#+BEGIN_SRC emacs-lisp :results none
+(setq org-use-speed-commands t)
+(add-to-list 'org-speed-commands-user (cons "S" 'widen))
+#+END_SRC
+** COMMENT org-download
+#+BEGIN_SRC emacs-lisp :results none
+(require 'org-download)
+;; (setq org-download-method 'attach)
+(setq-default org-download-method 'directory)
+(setq-default org-download-image-dir 
+              (concat "/home/kdm/Documents/Org/archive/"
+              (format-time-string "%Y" (current-time)) "/img/" ))
+(setq-default org-download-heading-lvl nil)
+(setq-default org-download-screenshot-method "screencapture -i -W %s")
+(setq-default org-download-timestamp "_%Y-%m-%d_%H:%M:%S")
+#+END_SRC
+# (org-download-yank) # grabs URL from clipboard
+# (org-download-image) # drag-and-drop
+# (org-download-screenshot) # takes a screenshot interactively
+** COMMENT Org Protocol
+#+BEGIN_SRC emacs-lisp :results none
+(require 'org-protocol)
+#+END_SRC
+** COMMENT Capture templates
+#+BEGIN_SRC emacs-lisp :results none
+;(add-hook 'org-capture-after-finalize-hook (lambda ()((org-icalendar-combine-agenda-files t))))
+(setq org-default-notes-file (concat org-directory "notes.org"))
+(global-set-key (kbd "C-c k") 'org-capture)
+(setq org-capture-templates
+      '(
+	("a" "Appointment" entry (file (concat org-directory "google-calendar/uw-calendar.org"))
+	 "* %?\n\n%^T\n\n:PROPERTIES:\n\n:END:\n\n")
+	("e" "EVENT (Email; Scheduled)" entry (file+olp (concat org-directory "google-calendar/uw-calendar.org") "Events")
+	 "** EVENT %:subject%?\n%^T\nFrom: %:fromname\nSubject: %a\n%i\n"
+	 :prepend t)
+	("E" "EVENT (Date Scheduled)" entry (file+olp (concat org-directory "google-calendar/uw-calendar.org") "Events")
+	 "** EVENT %?\n%^t\n" :prepend t)
+	("3" "EVENT (Time Scheduled)" entry (file+olp (concat org-directory "google-calendar/uw-calendar.org") "Events")
+	 "** EVENT %?\n%^T\n" :prepend t)
+	;; ("f" "Finance" plain (file+weektree "~/Documents/Finance/BeanCount/bc.org")
+	;;  "bc_" :jump-to-captured t)
+	("t" "TODO (Scheduled)" 
+	 entry (file  (concat org-work-directory "other/todos.org"))
+	 "* TODO %?\nSCHEDULED: %^t\n  %i")
+	("C" "TODO (Clipboard)" 
+	 entry (file (concat org-work-directory "other/refile.org"))
+	 "* TODO %?\nSCHEDULED: %^t\n  %c")
+	("T" "TODO (Scheduled w/ Item)" 
+	 entry (file (concat org-work-directory "other/refile.org"))
+	 "* TODO %?\nSCHEDULED: %^t\n  %i\n  %a")
+	("w" "Waiting (Scheduled +30 d w/ Item)" 
+	 entry (file (concat org-work-directory "other/refile.org"))
+	 "* WAITING %?\nSCHEDULED: <%(org-read-date nil nil \"+30d\")>\n%i\n%a")
+	("d" "TODO (Deadline)" 
+	 entry (file (concat org-work-directory "other/refile.org"))
+	 "* TODO %?\nDEADLINE: %^t\n%i\n%a")
+	;; ("n" "Note" 
+	;;   entry (file+olp+datetree "archive/misc.org_archive")
+	;;   "* %?")
+	("hw" "Water Pressure in Furnace"
+	 table-line (id "ID-TBL-FURNACE") "|%u|"  :unnarrowed t)
+	("h" "Health")
+	("hp" "Period" 
+	 table-line (id "ID-TBL-PERIOD") "|%u|"  :unnarrowed t)
+	("hW" "Weight" 
+	 table-line (id "ID-TBL-WEIGHT") "|%?|%u|"  :unnarrowed t)
+	("hh" "Headaches" 
+	 table-line (id "ID-TBL-HEADACHE") "|%?|%u|"  :unnarrowed t)
+	("s" "Sysadmin Entry" 
+	  entry (file+olp+datetree "computer.org" "SysAdmin")
+	  "* %?\n%c\n%x" :jump-to-captured t  :unnarrowed t)
+	))
+#+END_SRC
+*** COMMENT Keep text visible when capturing - calendar in new window.
+#+BEGIN_SRC emacs-lisp :results none
+(defun kdm/position-calendar-buffer (buffer alist)
+  (display-buffer-at-bottom buffer alist))
+
+(add-to-list 'display-buffer-alist
+	     (cons ".*\*Calendar\*.*"
+		   (cons #'kdm/position-calendar-buffer nil)))
+(add-to-list 'display-buffer-alist
+	     (cons ".*Calendar.*"
+		   (cons #'kdm/position-calendar-buffer nil)))
+#+END_SRC
+** COMMENT Org Table Aggregate
+https://github.com/tbanel/orgaggregate
+#+BEGIN_SRC emacs-lisp :results none
+(use-package orgtbl-aggregate
+  :after org)
+#+END_SRC
+** COMMENT Structure templates
+#+BEGIN_SRC emacs-lisp :results none
+(add-to-list 'org-structure-template-alist
+	     ;;("r" . "response")
+	     '("f" . "mdframed"))
+#+END_SRC
+** COMMENT Mail
+#+BEGIN_SRC emacs-lisp :results none
+(use-package org-mime
+  :after org)
+#+END_SRC
+** COMMENT Contacts
+#+BEGIN_SRC emacs-lisp :results none
+(use-package org-contacts
+  :ensure nil
+  :after org
+  :custom (org-contacts-files '("~/Documents/Org/contacts.org")))
+
+
+(add-to-list 'org-capture-templates
+	     '("c" "Contacts" entry (file "~/Documents/Org/contacts.org")
+	      "* %(org-contacts-template-name)
+:PROPERTIES:
+:EMAIL: %(org-contacts-template-email)
+:END:"))
+
+;; (defvar my/org-contacts-template "* %(org-contacts-template-name)
+;; :PROPERTIES:
+;; :
+;; :BIRTHDAY: %^{yyyy-mm-dd}
+;; :EMAIL: %(org-contacts-template-email)
+;; :NOTE: %^{NOTE}
+;; :END:" "Template for org-contacts.")
+
+#+END_SRC
+** Look and Feel 
+#+BEGIN_SRC sh :results verbatim
+
+      (message "JM: setting up org theme")
+      (message (format-time-string "%Y-%m-%d %H:%M:%S"))
+      (font-lock-add-keywords 'org-mode
+                              '(("^ *\\([-]\\) "
+                                 (0 (prog1 () (compose-region (match-beginning 1)  (match-end 1) "•"))))))
+      (use-package org-bullets
+        :config
+        (add-hook 'org-mode-hook (lambda () (org-bullets-mode 1))))
+
+      (use-package spacemacs-theme
+                    :init (load-theme 'spacemacs-light t)
+      )
+
+      ;(setq spacemacs-theme-custom-colors 
+      ;(custom-set-faces
+      ;   '(org-level-1 ((t (:foreground "#8a2aa7" :height 1))))
+      ;   '(org-level-2 ((t (:foreground "#503fa9" :height 1))))
+      ;   '(org-level-3 ((t (:foreground "#1d829e" :height 1))))
+      ;   '(org-level-4 ((t (:foreground "#1d992a"))))
+      ;   '(org-level-5 ((t (:foreground "#d6a525"))))
+      ;   '(org-level-6 ((t (:foreground "dark-grey"))))
+      ;   '(org-level-7 ((t (:foreground "black"))))
+      ;   '(org-level-8 ((t (:foreground "black"))))
+      ;)
+
+      (setq org-todo-keyword-faces
+            '(("URGENT" . org-warning)
+              ("WAITING" . org-todo)
+              ("IMPORTANT" . org-priority) ("NOT IMPORTANT" . org-footnote)
+              ("DELEGATED" . org-todo)
+              ("SUBMITTED" . org-done)
+              ("INFO" . org-default)
+              ("CANCELLED" . org-footnote)))
+
+
+         (let* ((variable-tuple
+              (cond ((x-list-fonts "Source Sans Pro") '(:font "Source Sans Pro"))
+                    ((x-list-fonts "Lucida Grande")   '(:font "Lucida Grande"))
+                    ((x-list-fonts "Verdana")         '(:font "Verdana"))
+                    ((x-family-fonts "Sans Serif")    '(:family "Sans Serif"))
+                    (nil (warn "Cannot find a Sans Serif Font.  Install Source Sans Pro."))))
+             (base-font-color     (face-foreground 'default nil 'default))
+             (headline           `(:inherit default :weight bold :foreground ,base-font-color)))
+              (custom-theme-set-faces
+         'user
+         `(org-level-8 ((t (,@headline ,@variable-tuple))))
+         `(org-level-7 ((t (,@headline ,@variable-tuple))))
+         `(org-level-6 ((t (,@headline ,@variable-tuple))))
+         `(org-level-5 ((t (,@headline ,@variable-tuple))))
+         `(org-level-4 ((t (,@headline ,@variable-tuple :height 1.01))))
+         `(org-level-3 ((t (,@headline ,@variable-tuple :height 1.05))))
+         `(org-level-2 ((t (,@headline ,@variable-tuple :height 1.1))))
+         `(org-level-1 ((t (,@headline ,@variable-tuple :height 1.15))))
+         `(org-document-title ((t (,@headline ,@variable-tuple :height 2.0 :underline nil))))))
+
+       ;; from https://lucidmanager.org/productivity/ricing-org-mode/
+         (setq org-startup-indented t)
+         (setq org-pretty-entities t)
+         (setq org-use-sub-superscripts "{}")
+         (setq org-hide-emphasis-markers t)
+         (setq org-startup-with-inline-images t)
+         (setq org-image-actual-width '(300))
+         (setq-default line-spacing 2)
+
+      (use-package org-appear
+        :hook
+        (org-mode . org-appear-mode))
+    (use-package org-modern
+        :hook
+        (org-mode . global-org-modern-mode)
+        :custom
+        (org-modern-keyword nil)
+        (org-modern-checkbox nil)
+        (org-modern-table nil))
+   (use-package org-fragtog
+      :after org
+      :custom
+      (org-startup-with-latex-preview t)
+      :hook
+      (org-mode . org-fragtog-mode)
+      :custom
+      (org-format-latex-options
+       (plist-put org-format-latex-options :scale 2)
+       (plist-put org-format-latex-options :foreground 'auto)
+       (plist-put org-format-latex-options :background 'auto)))      
+
+#+END_SRC
+#+RESULTS:
+
+
+* Programming
+** Bash
+#+BEGIN_SRC emacs-lisp
+  (message "JM: setting up bash")
+  (add-hook 'shell-script-mode (setq sh-basic-offset 2))
+#+END_SRC
+
+** Python
+*** COMMENT Pyvenv
+
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up pyvenv")
+  (use-package pyvenv
+    :demand t
+    :config
+    (setq pyvenv-workon "ds")  ; Default venv
+    (pyvenv-tracking-mode 1))  ; Auto
+#+END_SRC
+
+
+** Latex
+#+BEGIN_SRC emacs-lisp
+  (message "JM: setting up latex")
+  (use-package latex
+    :ensure auctex
+    :config
+      (setq TeX-auto-save t)
+      (setq TeX-parse-self t)
+      (setq-default TeX-master nil)
+      (setq reftex-label-alist '(AMSTeX))
+      (setq reftex-enable-partial-scans t
+	       reftex-save-parse-info t
+	       reftex-use-multiple-selection-buffers t)
+    :init
+      (add-hook 'LaTeX-mode-hook   'visual-line-mode) ; with AUCTeX LaTeX mode
+      (add-hook 'latex-mode-hook   'visual-line-mode) ; with AUCTeX LaTeX mode
+      (add-hook 'latex-mode-hook 'turn-on-reftex)   ; with Emacs latex mode
+      (add-hook 'LaTeX-mode-hook 'turn-on-reftex)   ; with AUCTeX LaTeX mode
+  )
+
+  (eval-after-load "latex"
+    '(TeX-add-style-hook
+      "cleveref"
+      (lambda ()
+	(if (boundp 'reftex-ref-style-alist)
+	     (add-to-list
+	      'reftex-ref-style-alist
+	      '("Cleveref" "cleveref"
+		(("\\cref" ?c) ("\\Cref" ?C) ("\\cpageref" ?d) ("\\Cpageref" ?D)))))
+	(reftex-ref-style-activate "Cleveref")
+	(TeX-add-symbols
+	  '("cref" TeX-arg-ref)
+	  '("Cref" TeX-arg-ref)
+	  '("cpageref" TeX-arg-ref)
+	  '("Cpageref" TeX-arg-ref)))))
+
+#+END_SRC
+
+** Bibtex
+*** BibTex
+#+BEGIN_SRC emacs-lisp
+  
+  
+  (message "JM: setting up bibtex")
+    (use-package bibtex
+      :config
+      (setq bibtex-entry-format '(opts-or-alts required-fields numerical-fields sort-fields))
+      (setq bibtex-autokey-name-year-separator "")
+      (setq bibtex-autokey-names 1)
+      (setq bibtex-autokey-year-title-separator "")
+      (setq bibtex-autokey-preserve-case t)
+      (setq bibtex-autokey-titleword-separator "-")
+      (setq bibtex-autokey-titleword-length 20)
+      (setq bibtex-autokey-year-length 4)
+      (setq bibtex-autokey-titlewords 1)
+      (setq bibtex-autokey-titlewords-stretch 0)
+      (setq bibtex-align-at-equal-sign t)
+      (setq bibtex-autokey-name-case-convert-function 'capitalize)
+      (setq bibtex-text-indentation 14)
+      :init
+      (add-hook 'bibtex-mode-hook
+		'(lambda ()
+		   (setq fill-column 100)))
+  
+      <<bibtex-init>>
+      )
+  
+  
+  
+#+END_SRC
+
+*** reftex
+#+BEGIN_SRC emacs-lisp
+  (message "JM: setting up bibtex")
+    (use-package reftex
+      :config
+	(setq reftex-default-bibliography (list "." ".."))
+	(setq reftex-bibliography-commands '("bibliography" "nobibliography" "addbibresource"))
+	)
+#+END_SRC
+    
+*** Convenience Functions
+#+BEGIN_SRC emacs-lisp :noweb-ref bibtex-init :tangle no
+  (message "JM: setting up bibtex-link-pdf")
+  (defun my/bibtex-link-pdf ()
+    "Prompt for PDF on disk. Refile and rename according to BibTeX entry"
+    (interactive)
+    (let ((case-fold-search t)
+	  (start (bibtex-beginning-of-entry))
+	  (_ (or (looking-at bibtex-any-entry-maybe-empty-head)
+		 (error "Not inside a BibTeX entry")))
+	  (entry-type (bibtex-type-in-head))
+	  (key (bibtex-key-in-head))
+	  )
+      (setq thepdf (read-file-name "Select PDF to link to BibTeX entry: " "~/Desktop/"))
+      (setq thefile (last (split-string thepdf "/")))
+      (setq thename (car (split-string key "_" t)))
+      (setq letter (car (split-string key "" t)))
+      ;;(setq year (bibtex-autokey-get-field "year"))
+      ;;(setq thefirstword (downcase (car (split-string (bibtex-autokey-get-field "title") " " t))))
+      (setq newpath (concat "./" letter "/" thename))
+      (setq newfile (concat key ".pdf"))
+      (bibtex-end-of-entry)
+      (previous-line)
+      (bibtex-make-field "file" t t)
+      (insert (concat newpath "/" newfile))
+      (make-directory newpath t)
+      (rename-file thepdf (concat newpath "/" newfile) 1)
+      ))
+
+  (eval-after-load 'bibtex '(define-key bibtex-mode-map (kbd "C-c C-p") 'my/bibtex-link-pdf))
+
+  (defun my/open-pdf-from-bibtex ()
+    (interactive)
+    (let ((case-fold-search t)
+	  (start (bibtex-beginning-of-entry))
+	  (_ (or (looking-at bibtex-any-entry-maybe-empty-head)
+		 (error "Not inside a BibTeX entry")))
+	  (entry-type (bibtex-type-in-head))
+	  (key (bibtex-key-in-head))
+	  )
+      (setq-local author (car (split-string key "_" t)))
+      (setq-local cmd (concat
+		       "~/bin/o "
+		       "/home/kdm/Documents/Papers/"
+		       (substring author 0 1)
+		       "/"
+		       author
+		       "/"
+		       (concat key "*.pdf")))
+      (message cmd)
+      (shell-command-to-string cmd)
+      ))
+
+  (eval-after-load 'bibtex '(define-key bibtex-mode-map (kbd "C-c C-o") 'my/open-pdf-from-bibtex))
+
+  (defun kdm/bibtex-electric-brace nil
+    "When called twice, wrap next character in {}"
+    (interactive)
+    (if (looking-back "{")
+	(progn (forward-char 1)
+	       (insert "}"))
+      (insert "{")))
+  (eval-after-load 'bibtex '(define-key bibtex-mode-map (kbd "{") 'kdm/bibtex-electric-brace))
+
+  ;; https://www.anghyflawn.net/blog/2014/emacs-give-a-doi-get-a-bibtex-entry/
+  (defun my/get-bibtex-from-doi (doi)
+    "Get a BibTeX entry from the DOI"
+    (interactive "MDOI: ")
+    (let ((url-mime-accept-string "text/bibliography;style=bibtex"))
+      (with-current-buffer 
+	  (url-retrieve-synchronously 
+	   (format "http://dx.doi.org/%s" 
+		   (replace-regexp-in-string "http://dx.doi.org/" "" doi)))
+	(switch-to-buffer (current-buffer))
+	(goto-char (point-max))
+	(setq bibtex-entry 
+	      (buffer-substring 
+	       (string-match "@" (buffer-string))
+	       (point)))
+	(kill-buffer (current-buffer))))
+    (insert (decode-coding-string bibtex-entry 'utf-8))
+    (bibtex-fill-entry))
+
+  (eval-after-load 'bibtex '(define-key bibtex-mode-map (kbd "C-c C-d") 'my/get-bibtex-from-doi))
+
+#+END_SRC
+
+** Typescript
+#+BEGIN_SRC emacs-lisp :results none
+      (message "JM: setting up typescript")
+      (use-package tide
+	:ensure t
+	:config
+	(progn
+	  (company-mode +1)
+	  ;; aligns annotation to the right hand side
+	  (setq company-tooltip-align-annotations t)
+	  (add-hook 'typescript-mode-hook #'setup-tide-mode)
+	  (add-to-list 'auto-mode-alist '("\\.ts\\'" . typescript-mode))
+	  (add-to-list 'auto-mode-alist '("\\.tsx\\'" . typescript-mode))
+      ))
+  
+      (use-package json-mode
+      :ensure t
+      :config
+      (progn
+	(flycheck-add-mode 'json-jsonlint 'json-mode)
+	(add-hook 'json-mode-hook 'flycheck-mode)
+	(setq js-indent-level 2)
+	(add-to-list 'auto-mode-alist '("\\.json" . json-mode))))
+  
+    ;; use web-mode + tide-mode for javascript instead
+  (use-package js2-mode
+    :ensure t
+    :config
+    (progn
+      (add-hook 'js2-mode-hook #'setup-tide-mode)
+      ;; configure javascript-tide checker to run after your default javascript checker
+      (setq js2-basic-offset 2)
+      (flycheck-add-next-checker 'javascript-eslint 'javascript-tide 'append)
+      (add-to-list 'interpreter-mode-alist '("node" . js2-mode))
+      (add-to-list 'auto-mode-alist '("\\.js\\'" . js2-mode))))
+  
+    (use-package web-mode
+      :ensure t
+      :config
+      (progn
+	(add-to-list 'auto-mode-alist '("\\.tsx\\'" . web-mode))
+	(add-to-list 'auto-mode-alist '("\\.js"     . web-mode))
+	(add-to-list 'auto-mode-alist '("\\.html"   . web-mode))
+	;; this magic incantation fixes highlighting of jsx syntax in .js files
+	(setq web-mode-content-types-alist
+	      '(("jsx" . "\\.js[x]?\\'")))
+	(add-hook 'web-mode-hook
+		  (lambda ()
+		    (setq web-mode-code-indent-offset 2)
+		    (when (string-equal "tsx" (file-name-extension buffer-file-name))
+		      (setup-tide-mode))
+		    (when (string-equal "jsx" (file-name-extension buffer-file-name))
+		      (setup-tide-mode))
+		    (when (string-equal "js" (file-name-extension buffer-file-name))
+		      (progn
+			(setup-tide-mode)
+			(with-eval-after-load 'flycheck
+			  (flycheck-add-mode 'typescript-tslint 'web-mode)
+			  (flycheck-add-mode 'javascript-tide 'web-mode))))))
+	))
+  
+#+END_SRC
+** Processing
+#+BEGIN_SRC emacs-lisp :results none
+(setq processing-location "/usr/local/bin/processing-java")
+(setq processing-application-dir "/Applications/Processing.app")
+(setq processing-sketchbook-dir "~/Documents/Processing")
+(setq processing-output-dir "/tmp")
+
+(defun processing-mode-init ()
+  (make-local-variable 'ac-sources)
+  (setq ac-sources '(ac-source-dictionary ac-source-yasnippet))
+  (make-local-variable 'ac-user-dictionary)
+  (setq ac-user-dictionary (append processing-functions
+                                   processing-builtins
+                                   processing-constants)))
+
+;(add-to-list 'ac-modes 'processing-mode)
+(add-hook 'processing-mode-hook 'processing-mode-init)
+#+END_SRC
+** COMMENT Asymptote
+#+BEGIN_SRC emacs-lisp
+  (message "JM: setting up asymptote")
+  (use-package ob-asymptote
+    :demand t)
+  (add-to-list 'load-path "~/src/mankoff.emacs")
+  (autoload 'asy-mode "asy-mode.el" "Asymptote major mode." t)
+  (autoload 'lasy-mode "asy-mode.el" "hybrid Asymptote/Latex major mode." t)
+  (autoload 'asy-insinuate-latex "asy-mode.el" "Asymptote insinuate LaTeX." t)
+  (add-to-list 'auto-mode-alist '("\\.asy$" . asy-mode))
+
+#+END_SRC
+* shell
+:PROPERTIES:
+:header-args:emacs-lisp+: :tangle no
+:header-args:emacs-lisp+: :noweb-ref shell-config
+:END:
+** Use-package
+#+BEGIN_SRC emacs-lisp :tangle yes :noweb-ref nil
+  (message "JM: setting up shell")
+  (use-package shell
+    :commands (kdm/shell)
+    :bind ("M-S" . kdm/shell)
+    :bind (:map shell-mode-map
+		("C-p" . comint-previous-input)
+		("C-n" . comint-next-input))
+    :init
+    (defun kdm/shell ()
+      (interactive)
+      (shell (kdm/shell-dir-name)))
+
+    (defun kdm/shell-dir-name ()
+      "Set shell name based on current folder name"
+      (interactive)
+      (concat "*"
+	      (if (file-remote-p default-directory)
+		  (concat 
+		   (file-remote-p default-directory 'host) ":"
+		   (file-remote-p default-directory 'localname)
+		   )
+		(file-name-nondirectory
+		 (directory-file-name (expand-file-name default-directory))))
+	      "-shell*"))
+    :config
+    <<shell-config>>
+    )
+#+END_SRC
+
+*** Kill shell buffers after processes terminate
+
++ https://emacs.stackexchange.com/questions/48306
+ 
+#+BEGIN_SRC emacs-lisp
+(defun add-process-sentinel (sentinel &optional process)
+  "Add SENTINEL to PROCESS.
+PROCESS defaults to the process of the current buffer.
+Use this function with care.
+If there is already a process sentinel SENTINEL is used as after-advice.
+That can fail if the process sentinel is reset by some other function."
+  (unless process
+    (setq process (get-buffer-process (current-buffer))))
+  (let ((old (process-sentinel process)))
+    (cond
+     ((symbolp old)
+      (advice-add old :after sentinel))
+     ((null old)
+      (set-process-sentinel process sentinel))
+     (t (warn "Cannot set sentinel %S for process %S." sentinel process)))))
+
+(defun my/shell-mode-hook ()
+  "Custom `shell-mode' behaviours."
+  ;; Kill the buffer when the shell process exits.
+  (add-process-sentinel
+   (lambda (process signal)
+     (and (memq (process-status process) '(exit signal))
+          (buffer-live-p (process-buffer process))
+          (kill-buffer (process-buffer process))))))
+
+(add-hook 'shell-mode-hook 'my/shell-mode-hook)
+#+END_SRC
+** Setup
+#+BEGIN_SRC emacs-lisp
+;; (global-set-key "\M-S" 'kdm/shell)
+(global-set-key "\M-s" 'kdm/sh-send-line-or-region)
+
+(defun kdm/sh-send-line-or-region () 
+  (interactive)
+  (if (use-region-p) 
+      (append-to-buffer (get-buffer (kdm/shell-dir-name)) (mark)(point))
+    (let (p1 p2)
+      (setq p1 (line-beginning-position))
+      (setq p2 (line-end-position))
+      (append-to-buffer (get-buffer (kdm/shell-dir-name)) p1 p2)
+      ))
+  (let (b)
+    (setq b (get-buffer (current-buffer)))
+    (switch-to-buffer-other-window (get-buffer (kdm/shell-dir-name)))
+    (execute-kbd-macro "\C-m")
+    (switch-to-buffer-other-window b)
+    )
+  )
+#+END_SRC
+
+** Misc
+#+BEGIN_SRC emacs-lisp
+(setq
+ comint-scroll-to-bottom-on-input t  ; always insert at the bottom
+ comint-scroll-to-bottom-on-output t ; always add output at the bottom
+ comint-scroll-show-maximum-output t ; scroll to show max possible output
+ comint-completion-autolist t        ; show completion list when ambiguous
+ comint-input-ignoredups t           ; no duplicates in command history
+ comint-completion-addsuffix t       ; insert space/slash after file completion
+)
+
+;; interpret and use ansi color codes in shell output windows
+(ansi-color-for-comint-mode-on)
+#+END_SRC
+
+** Bash Completion
+#+BEGIN_SRC emacs-lisp
+(use-package bash-completion
+  :after shell
+  :config (bash-completion-setup))
+
+;; ;; make completion buffers disappear after 3 seconds.
+;; (add-hook 'completion-setup-hook
+;;   (lambda () (run-at-time 3 nil
+;;     (lambda () (delete-windows-on "*Completions*")))))
+#+END_SRC
+
+
+
+* Git
+** Magit
+#+BEGIN_SRC emacs-lisp
+    (message "JM: setting up magit")
+    (use-package magit
+      :config (setq magit-diff-refine-hunk 'all)
+      ;;(add-hook 'magit-mode-hook 'visual-line-mode)
+      (setq magit-display-buffer-function #'magit-display-buffer-fullframe-status-v1)
+      :init
+	;; Close popup when commiting - this stops the commit window
+	;; hanging around
+	;; From: http://git.io/rPBE0Q
+	(defadvice git-commit-commit (after delete-window activate) (delete-window))
+	(defadvice git-commit-abort (after delete-window activate) (delete-window))
+    )
+    
+    
+    (defun endless/visit-pull-request-url ()
+    "Visit the current branch's PR on Github."
+    (interactive)
+    (browse-url
+     (format "https://github.com/%s/pull/new/%s"
+	     (replace-regexp-in-string
+	      "\\`.+github\\.com:\\(.+\\)\\.git\\'" "\\1"
+	      (magit-get "remote"
+			 (magit-get-push-remote)
+			 "url"))
+	     (magit-get-current-branch))))
+    
+    (defun endless/visit-merge-request-url-gitlab ()
+    "Visit the current branch's PR on Gitlab."
+    (interactive)
+    (browse-url
+     (format "https://gitlab.cs.washington.edu/%s/-/merge_requests/new"
+             (replace-regexp-in-string
+              "\\`.+gitlab\\.cs\\.washington\\.edu:\\(.+\\)\\.git\\'" "\\1"
+              (magit-get "remote"
+                         (magit-get-push-remote)
+                         "url")
+              (magit-get-current-branch)))))
+    
+  (eval-after-load 'magit
+    '(define-key magit-mode-map "v"
+  	       'endless/visit-pull-request-url))
+  (eval-after-load 'magit
+    '(define-key magit-mode-map "h"
+  	       'endless/visit-merge-request-url-gitlab))
+    
+#+END_SRC
+
+*** git-link
+
++ https://github.com/sshaw/git-link
+
+*** browse-at-remote
+
++ https://github.com/rmuslimov/browse-at-remote
+
+*** COMMENT smerge
+
+https://www.reddit.com/r/emacs/comments/l0huvz/how_do_you_solve_merge_conflicts/
+
+#+BEGIN_SRC emacs-lisp
+  (message "JM: setting up smerge")
+  (use-package smerge-mode
+    :ensure nil
+    :init
+    (setq smerge-command-prefix "")
+
+    :config
+    ;; https://github.com/alphapapa/unpackaged.el#smerge-mode
+    (defhydra hydra/smerge
+      (:color pink :hint nil :post (smerge-auto-leave))
+      "
+  ^Move^       ^Keep^               ^Diff^                 ^Other^
+  ^^-----------^^-------------------^^---------------------^^-------
+  _n_ext       _b_ase               _<_: upper/base        _C_ombine
+  _p_rev       _u_pper              _=_: upper/lower       _r_esolve
+  ^^           _l_ower              _>_: base/lower        _k_ill current
+  ^^           _a_ll                _R_efine
+  ^^           _RET_: current       _E_diff
+  "
+      ("n" smerge-next)
+      ("p" smerge-prev)
+      ("b" smerge-keep-base)
+      ("u" smerge-keep-upper)
+      ("l" smerge-keep-lower)
+      ("a" smerge-keep-all)
+      ("RET" smerge-keep-current)
+      ("\C-m" smerge-keep-current)
+      ("<" smerge-diff-base-upper)
+      ("=" smerge-diff-upper-lower)
+      (">" smerge-diff-base-lower)
+      ("R" smerge-refine)
+      ("E" smerge-ediff)
+      ("C" smerge-combine-with-next)
+      ("r" smerge-resolve)
+      ("k" smerge-kill-current)
+      ("q" nil "cancel" :color blue))
+
+    :bind (("C-c c" . hydra/smerge/body))
+    )
+#+END_SRC
+
+** git-timemachine
+
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up git-timemachine")
+  (use-package git-timemachine)
+#+END_SRC
+
+* Dired
+
+Keybindings:
++ C-d :: open folder from ido prompt or =(setq ido-show-dot-for-dired nil)=
++ C-f :: turn off fancy completion
++ i :: insert subfolder
+
++ C-x C-q :: toggle read-only -> enter writeable or wdired mode. Then edit using normal emacs commands
++ C-c C-c :: apply changes
+
+Images
++ bind (image-dired) to a key when in dired mode
++ Or mark (with m) and then C-t d
++ C-RET :: open in external
++ RET :: display in emacs buffer
++ C-u RET :: display full size in emacs buffer
+
+#+BEGIN_SRC emacs-lisp
+  (message "JM: setting up dired")
+  (use-package dired
+    :ensure nil ;; system package, just configure here, don't install
+    :config
+    ;; always delete and copy recursively
+    (setq delete-by-moving-to-trash t)
+    (setq dired-recursive-deletes 'always)
+    (setq dired-recursive-copies 'always)
+  
+    (setq dired-listing-switches "-FGhol --group-directories-first --time-style=long-iso")
+    (setq	dired-dwim-target t)
+  
+    (setq	dired-auto-revert-buffer t)
+    (setq insert-directory-program "/opt/homebrew/opt/coreutils/libexec/gnubin/ls") ; use proper GNU ls 
+  
+    ;; (defadvice dired-readin
+    ;;     (after dired-after-updating-hook first () activate)
+    ;;   "Sort dired listings with directories first before adding mark."
+    ;;   (netsight-sort-directories-first))
+  
+    (setq dired-guess-shell-alist-user '(("\\.shp\\'" "qgis")))
+    (use-package openwith)
+    (setq openwith-associations '(("\\.shp\\'" "qgis" (file))))
+    (openwith-mode t)
+  
+    <<hydras-dired>>
+  )
+#+END_SRC
+
+** dired+
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up dired+")
+  (use-package dired+
+    :after dired
+    :load-path "~/.emacs.d/lisp"
+    :config
+    (set-face-attribute 'dired-ignored nil :foreground "#000000")
+    (set-face-attribute 'diredp-ignored-file-name nil :foreground "#000000")
+    (set-face-attribute 'diredp-file-suffix nil :bold t)
+    (setq diredp-image-preview-in-tooltip 250)
+    (setq diredp-auto-focus-frame-for-thumbnail-tooltip-flag t)
+    )
+
+  (use-package image-dired)
+
+#+END_SRC
+
+** Filetype colors
+
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up dired-filetype-face")
+  (use-package dired-filetype-face
+    :config (deffiletype-face "pdf" "black")
+    )
+#+END_SRC
+** Filter files
+
++ https://github.com/Fuco1/dired-hacks
+
+#+BEGIN_SRC emacs-lisp
+  (message "JM: setting up dired-filter")
+  (use-package dired-filter
+    :config
+    (setq dired-filter-group-saved-groups '(("default"
+					     ("PDF" (extension . "pdf"))
+					     ("LaTeX" (extension "tex" "bib" "tex" "sty" "fls"))
+					     ("Org" (extension . "org"))
+					     ("Code" (extension "sh" "py"))
+					     ("Images" (extension "jpg" "jpeg" "png" "gif"))
+					     ("Geospatial" (extension "tif" "tiff" "shp" "gpk" "qgz"))
+					     ("Archives" (extension "zip" "rar" "gz" "bz2" "tar")))
+					    ("code"
+					     ("Bash" (extension . "sh"))
+					     ("Python" (extension . "py"))
+					     ("Lisp" (extension "el" "elc"))
+					     ("C" (extension "c" "h" "cpp" "c++" "cxx"))
+					     ("Fortran" (extension "f" "f77" "f95"))
+					     ("Octave" (extension . "m")))
+					    ("docs"
+					     ("Microsoft" (extension "doc" "docx" "ppt"))
+					     ("PDF" (extension . "pdf")))
+					    ("doc source"
+					     ("Microsoft" (extension "doc" "docx" "ppt"))
+					     ("PDF" (extension . "pdf"))
+					     ("Bibliographies" (extension . "bib"))
+					     ("LaTeX Source" (extension . "tex"))
+					     ("LaTeX Extra" (extension "sty" "fls")))
+					    ))
+    :bind (:map dired-mode-map
+		("/ i i" . dired-filter-by-git-ignored)
+		("/ i G" . dired-filter-group-load-group)
+		("/ i g" . dired-filter-group-mode)))
+#+END_SRC
+
+** Peep at images
+
++ http://pragmaticemacs.com/emacs/quickly-preview-images-and-other-files-with-peep-dired/
++ https://github.com/asok/peep-dired
+#+BEGIN_SRC emacs-lisp
+  (message "JM: setting up peep-dired")
+  (use-package peep-dired
+    :after dired
+    :bind (:map dired-mode-map
+		("P" . peep-dired))
+    :config 
+    (setq peep-dired-ignored-extensions '("mkv" "iso" "mp4"))
+    (setq peep-dired-cleanup-on-disable t))
+#+END_SRC
+
+** Pastrami
+
+https://github.com/conao3/dired-posframe.el
+
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up dired-postframe")
+  (use-package dired-posframe
+    :after dired)
+  ;;  :bind (:map (dired-mode-map ("C-*" . dired-posframe-show))))
+#+END_SRC
+
+
+** COMMENT Hydras
+:PROPERTIES:
+:header-args:emacs-lisp+: :tangle no
+:header-args:emacs-lisp+: :noweb-ref hydras-dired
+:END:
+
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up hydra-dired")
+  (defhydra hydra-dired (:hint nil :color pink)
+    "
+  _+_ mkdir          _v_iew           _m_ark             _(_ details        _i_nsert-subdir    wdired
+  _C_opy             _O_ view other   _U_nmark all       _)_ omit-mode      _$_ hide-subdir    C-x C-q : edit
+  _D_elete           _o_pen other     _u_nmark           _l_ redisplay      _w_ kill-subdir    C-c C-c : commit
+  _R_ename           _M_ chmod        _t_oggle           _g_ revert buf     _e_ ediff          C-c ESC : abort
+  _Y_ rel symlink    _G_ chgrp        _E_xtension mark   _s_ort             _=_ pdiff
+  _S_ymlink          ^ ^              _F_ind marked      _._ toggle hydra   \\ flyspell
+  _r_sync            ^ ^              ^ ^                ^ ^                _?_ summary
+  _z_ compress-file  _A_ find regexp
+  _Z_ compress       _Q_ repl regexp
+
+  T - tag prefix
+  "
+    ("\\" dired-do-ispell)
+    ("(" dired-hide-details-mode)
+    (")" dired-omit-mode)
+    ("+" dired-create-directory)
+    ("=" diredp-ediff)         ;; smart diff
+    ("?" dired-summary)
+    ("$" diredp-hide-subdir-nomove)
+    ("A" dired-do-find-regexp)
+    ("C" dired-do-copy)        ;; Copy all marked files
+    ("D" dired-do-delete)
+    ("E" dired-mark-extension)
+    ("e" dired-ediff-files)
+    ("F" dired-do-find-marked-files)
+    ("G" dired-do-chgrp)
+    ("g" revert-buffer)        ;; read all directories again (refresh)
+    ("i" dired-maybe-insert-subdir)
+    ("l" dired-do-redisplay)   ;; relist the marked or singel directory
+    ("M" dired-do-chmod)
+    ("m" dired-mark)
+    ("O" dired-display-file)
+    ("o" dired-find-file-other-window)
+    ("Q" dired-do-find-regexp-and-replace)
+    ("R" dired-do-rename)
+    ("r" dired-do-rsynch)
+    ("S" dired-do-symlink)
+    ("s" dired-sort-toggle-or-edit)
+    ("t" dired-toggle-marks)
+    ("U" dired-unmark-all-marks)
+    ("u" dired-unmark)
+    ("v" dired-view-file)      ;; q to exit, s to search, = gets line #
+    ("w" dired-kill-subdir)
+    ("Y" dired-do-relsymlink)
+    ("z" diredp-compress-this-file)
+    ("Z" dired-do-compress)
+    ("q" nil)
+    ("." nil :color blue))
+
+  (define-key dired-mode-map "." 'hydra-dired/body)
+#+END_SRC
+
+** COMMENT Rainbow
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up dired-rainbow")
+  (use-package dired-rainbow
+    :config
+    (progn
+      (dired-rainbow-define-chmod directory "#6cb2eb" "d.*")
+      (dired-rainbow-define html "#eb5286" ("css" "less" "sass" "scss" "htm" "html" "jhtm" "mht" "eml" "mustache" "xhtml"))
+      (dired-rainbow-define xml "#f2d024" ("xml" "xsd" "xsl" "xslt" "wsdl" "bib" "json" "msg" "pgn" "rss" "yaml" "yml" "rdata"))
+      (dired-rainbow-define document "#9561e2" ("docm" "doc" "docx" "odb" "odt" "pdb" "pdf" "ps" "rtf" "djvu" "epub" "odp" "ppt" "pptx"))
+      (dired-rainbow-define markdown "#ffed4a" ("org" "etx" "info" "markdown" "md" "mkd" "nfo" "pod" "rst" "tex" "textfile" "txt"))
+      (dired-rainbow-define database "#6574cd" ("xlsx" "xls" "csv" "accdb" "db" "mdb" "sqlite" "nc"))
+      (dired-rainbow-define media "#de751f" ("mp3" "mp4" "MP3" "MP4" "avi" "mpeg" "mpg" "flv" "ogg" "mov" "mid" "midi" "wav" "aiff" "flac"))
+      (dired-rainbow-define image "#f66d9b" ("tiff" "tif" "cdr" "gif" "ico" "jpeg" "jpg" "png" "psd" "eps" "svg"))
+      (dired-rainbow-define log "#c17d11" ("log"))
+      (dired-rainbow-define shell "#f6993f" ("awk" "bash" "bat" "sed" "sh" "zsh" "vim"))
+      (dired-rainbow-define interpreted "#38c172" ("py" "ipynb" "rb" "pl" "t" "msql" "mysql" "pgsql" "sql" "r" "clj" "cljs" "scala" "js"))
+      (dired-rainbow-define compiled "#4dc0b5" ("asm" "cl" "lisp" "el" "c" "h" "c++" "h++" "hpp" "hxx" "m" "cc" "cs" "cp" "cpp" "go" "f" "for" "ftn" "f90" "f95" "f03" "f08" "s" "rs" "hi" "hs" "pyc" ".java"))
+      (dired-rainbow-define executable "#8cc4ff" ("exe" "msi"))
+      (dired-rainbow-define compressed "#51d88a" ("7z" "zip" "bz2" "tgz" "txz" "gz" "xz" "z" "Z" "jar" "war" "ear" "rar" "sar" "xpi" "apk" "xz" "tar"))
+      (dired-rainbow-define packaged "#faad63" ("deb" "rpm" "apk" "jad" "jar" "cab" "pak" "pk3" "vdf" "vpk" "bsp"))
+      (dired-rainbow-define encrypted "#ffed4a" ("gpg" "pgp" "asc" "bfe" "enc" "signature" "sig" "p12" "pem"))
+      (dired-rainbow-define fonts "#6cb2eb" ("afm" "fon" "fnt" "pfb" "pfm" "ttf" "otf"))
+      (dired-rainbow-define partition "#e3342f" ("dmg" "iso" "bin" "nrg" "qcow" "toast" "vcd" "vmdk" "bak"))
+      (dired-rainbow-define vc "#0074d9" ("git" "gitignore" "gitattributes" "gitmodules"))
+      (dired-rainbow-define-chmod executable-unix "#38c172" "-.*x.*")
+      )) 
+#+END_SRC
+
+** COMMENT Use recent folders
+#+BEGIN_SRC emacs-lisp :results none
+;; open recent directory, requires ivy (part of swiper)
+;; borrows from http://stackoverflow.com/questions/23328037/in-emacs-how-to-maintain-a-list-of-recent-directories
+(defun bjm/ivy-dired-recent-dirs ()
+  "Present a list of recently used directories and open the selected one in dired"
+  (interactive)
+  (let ((recent-dirs
+         (delete-dups
+          (mapcar (lambda (file)
+                    (if (file-directory-p file) file (file-name-directory file)))
+                  recentf-list))))
+
+    (let ((dir (ivy-read "Directory: "
+                         recent-dirs
+                         :re-builder #'ivy--regex
+                         :sort nil
+                         :initial-input nil)))
+      (dired dir))))
+
+(global-set-key (kbd "C-x C-d") 'bjm/ivy-dired-recent-dirs)
+#+END_SRC
+
+** COMMENT dired-x
+#+BEGIN_SRC emacs-lisp
+(use-package dired-x
+  :after dired
+  :config
+  (setq-default dired-omit-files-p nil)
+  (setq dired-omit-files
+	(concat dired-omit-files "\\|^\\..+$")))  
+#+END_SRC
+
+** COMMENT Dired-git
+#+BEGIN_SRC emacs-lisp
+(use-package dired-git
+  :after dired
+  :hook (dired-mode . dired-git))
+#+END_SRC
+
+** COMMENT dired-ranger
+
++ http://pragmaticemacs.com/emacs/copy-and-paste-files-with-dired-ranger/
+
+#+BEGIN_SRC emacs-lisp
+(use-package dired-ranger
+  :ensure t
+  :bind (:map dired-mode-map
+              ("W" . dired-ranger-copy)
+              ("X" . dired-ranger-move)
+              ("Y" . dired-ranger-paste)))
+#+END_SRC
+
+** COMMENT Follow-mode
+
+#+BEGIN_SRC emacs-lisp
+(define-minor-mode dired-follow-mode
+  "Diplay file at point in dired after a move."
+  :lighter " dired-f"
+  :global t
+  (if dired-follow-mode
+      (advice-add 'dired-next-line :after (lambda (arg) (dired-display-file)))
+    (advice-remove 'dired-next-line (lambda (arg) (dired-display-file)))))
+#+END_SRC
+
+** COMMENT dired-subtree
+
+#+BEGIN_SRC emacs-lisp
+(use-package dired-subtree
+  :after dired
+  :bind (:map dired-mode-map
+	      ("i" . dired-subtree-insert)
+	      (";" . dired-subtree-remove)))
+
+#+END_SRC
+
+** COMMENT dired-single
+
++ https://github.com/crocket/dired-single
+
+#+BEGIN_SRC emacs-lisp
+(use-package dired-single
+  :after dired
+  :bind (:map dired-mode-map
+	      ([return] . dired-single-buffer)
+	      ([mouse-1] . dired-single-buffer-mouse)
+	      ( "^" . dired-single-up-directory)))
+
+#+END_SRC
+
+** COMMENT dired-hide-dotfiles
+#+BEGIN_SRC emacs-lisp
+(use-package dired-hide-dotfiles
+  :after dired
+  :config (dired-hide-dotfiles-mode)
+  :bind (:map dired-mode-map
+	      ("." . 'dired-hide-dotfiles-mode)))
+#+END_SRC
+
+** COMMENT Old
+#+BEGIN_SRC emacs-lisp
+;; (use-package dired-rainbow
+;;   :after dired)
+
+;; ;; http://pragmaticemacs.com/emacs/dynamically-filter-directory-listing-with-dired-narrow/
+;; ;; 'g' to un-narrow
+;; NOTE: SEE dired-filter instead
+;; (use-package dired-narrow
+;;   :bind (:map dired-mode-map
+;;               ("/" . dired-narrow)))
+#+END_SRC
+
+* Misc
+** iedit
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up iedite")
+  (use-package iedit
+    :bind ("C-h C-;" . iedit-mode))
+#+END_SRC
+
+** expand-region
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up expand-region")
+  (use-package expand-region
+    :bind ("C-=" . er/expand-region))
+#+END_SRC
+
+** Company
+#+BEGIN_SRC emacs-lisp
+  (message "JM: setting up company")
+  (use-package company
+    :init
+    (add-hook 'after-init-hook 'global-company-mode)
+    :config 
+    (global-set-key (kbd "M-/") 'company-complete)
+    (define-key company-active-map (kbd "C-f") 'company-filter-candidates)
+    (setq company-show-numbers t)
+    (setq company-idle-delay 0.5)
+    (setq company-minimum-prefix-length 3)
+    ) 
+#+END_SRC
+** Which-key
+https://github.com/justbur/emacs-which-key
+#+BEGIN_SRC emacs-lisp
+  (message "JM: setting up which-key")
+  (use-package which-key
+    :config (which-key-mode)
+    ;; (which-key-setup-side-window-bottom)
+    (which-key-setup-minibuffer)
+    (setq which-key-idle-delay 0.5
+	  ;; which-key-show-early-on-C-h t
+	  ;; which-key-sort-order 'which-key-key-order
+	  which-key-sort-order 'which-key-key-order-alpha))
+#+END_SRC
+
+** Smart Beginning of line
+http://emacsredux.com/blog/2013/05/22/smarter-navigation-to-the-beginning-of-a-line/
+#+BEGIN_SRC emacs-lisp
+  (message "JM: setting up smart-beginning-off-line")
+  (defun smarter-move-beginning-of-line (arg)
+    "Move point back to indentation of beginning of line.
+
+  Move point to the first non-whitespace character on this line.
+  If point is already there, move to the beginning of the line.
+  Effectively toggle between the first non-whitespace character and
+  the beginning of the line.
+
+  If ARG is not nil or 1, move forward ARG - 1 lines first.  If
+  point reaches the beginning or end of the buffer, stop there."
+    (interactive "^p")
+    (setq arg (or arg 1))
+
+    ;; Move lines first
+    (when (/= arg 1)
+      (let ((line-move-visual nil))
+	(forward-line (1- arg))))
+
+    (let ((orig-point (point)))
+      (back-to-indentation)
+      (when (= orig-point (point))
+	(move-beginning-of-line 1))))
+
+  ;; remap C-a to `smarter-move-beginning-of-line'
+  (global-set-key [remap move-beginning-of-line]
+				  'smarter-move-beginning-of-line)
+#+END_SRC
+** Smart End of Line
+Move to end of visual line. If at end of visual line, move to end of line.
+
+Aliquam erat volutpat.  Nunc eleifend leo vitae magna.  In id erat non orci commodo lobortis.  Proin neque massa, cursus ut, gravida ut, lobortis eget, lacus.  Sed diam.  Praesent fermentum tempor tellus.  Nullam tempus.  Mauris ac felis vel velit tristique imperdiet.  Donec at pede.  Etiam vel neque nec dui dignissim bibendum.  Vivamus id enim.  Phasellus neque orci, porta a, aliquet quis, semper a, massa.  Phasellus purus.  Pellentesque tristique imperdiet tortor.  Nam euismod tellus id erat.
+#+BEGIN_SRC emacs-lisp
+(defun eovlp ()
+  (= (point)
+     (save-excursion
+       (end-of-visual-line)
+       (point))))
+
+(defun smarter-move-end-of-line (arg)
+  (interactive "P")
+  (if (eovlp) (end-of-line) (end-of-visual-line)))
+
+;; remap C-a to `smarter-move-beginning-of-line'
+(global-set-key [remap org-end-of-line]
+		                'smarter-move-end-of-line)
+#+END_SRC
+
+** Unfill paragraph
+http://emacs.stackexchange.com/a/2608/91
+#+BEGIN_SRC emacs-lisp
+  ;; The opposite of fill-paragraph
+  (message "JM: setting up unfill-paragraph")
+  (defun unfill-paragraph ()
+    "Takes a multi-line paragraph and makes it into a single line of text."
+    (interactive)
+    (let ((fill-column (point-max)))
+      (fill-paragraph nil)))
+  ;; Handy key definition
+  (define-key global-map "\M-Q" 'unfill-paragraph)
+#+END_SRC
+
+** Kill buffer and window together
+https://stackoverflow.com/questions/1854573/
+#+BEGIN_SRC emacs-lisp
+  (defun kdm/kill-buffer-and-frame ()
+    "kill the current buffer and the current frame"
+    (interactive)
+    (kill-buffer)
+    (delete-frame))
+  (define-key global-map (kbd "C-x 4 0") 'kdm/kill-buffer-and-frame)
+#+END_SRC
+
+** Swiper
+http://pragmaticemacs.com/emacs/dont-search-swipe/
+#+BEGIN_SRC emacs-lisp
+  ;;(ivy-mode t)  ; mu4e address completion bug
+  (message "JM: setting up swiper")
+  (use-package ivy)
+  (use-package swiper
+    :bind (("\C-s" . swiper)
+	   ("\C-\M-s" . isearch-forward)
+	   ("\C-r" . swiper)
+	   ("\C-c \C-r" . 'ivy-resume))
+    :config 
+    (setq ivy-use-virtual-buffers t)
+    (setq ivy-display-style 'fancy)
+    )
+#+END_SRC
+
+** Macro-math
+NOTE: Edit macro-math.el and fix:
+# ;;(delete-region beg end)
+# (goto-char (region-end))
+# (insert " = " rounded)
+
+#+BEGIN_SRC emacs-lisp
+  (message "JM: setting up macro-math")
+  (use-package macro-math
+    :bind ("\C-x=" . macro-math-eval-region)
+	  ("\C-x~" . macro-math-eval-and-round-region))
+#+END_SRC
+
+** Google Translate
+#+BEGIN_SRC emacs-lisp
+  (message "JM: setting up google translate")
+  (use-package google-translate
+    :after org
+    :bind ("C-c T" . google-translate-smooth-translate)
+    :init
+    (setq google-translate-enable-ido-completion t
+	  google-translate-output-destination nil
+	  google-translate-pop-up-buffer-set-focus t
+	  google-translate-backend-method 'curl
+	  google-translate-translation-directions-alist
+	  '(("da" . "en") ("en" . "da")
+	    ("#auto" . "en")
+	    ("fr" . "en") ("en" . "fr") 
+	    ("it" . "en")
+	    ("de" . "en")
+	    ))
+
+    (require 'google-translate-smooth-ui)
+    (defun google-translate--search-tkk () "Search TKK." (list 430675 2721866130))
+    :config
+    (use-package ob-translate :defer nil))
+
+  ;;   ;; hack for https://github.com/atykhonov/google-translate/issues/98
+  ;;   (defun google-translate-json-suggestion (json)
+  ;;     "Retrieve from JSON (which returns by the
+  ;; `google-translate-request' function) suggestion. This function
+  ;; does matter when translating misspelled word. So instead of
+  ;; translation it is possible to get suggestion."
+  ;;     (let ((info (aref json 7)))
+  ;;       (if (and info (> (length info) 0))
+  ;; 	  (aref info 1)
+  ;; 	nil))
+  ;;  ))
+#+END_SRC
+
+** Google-this
+
+https://github.com/Malabarba/emacs-google-this
+
+From: http://pragmaticemacs.com/emacs/google-search-from-inside-emacs/
+
+| Key            | Function                              |
+|----------------+---------------------------------------|
+| C-c / SPC      | google-this-region                    |
+| C-c / a        | google-this-ray                       |
+| C-c / c        | google-this-translate-query-or-region |
+| C-c / e        | google-this-error                     |
+| C-c / f        | google-this-forecast                  |
+| C-c / g        | google-this-lucky-search              |
+| C-c / i        | google-this-lucky-and-insert-url      |
+| C-c / l        | google-this-line                      |
+| C-c / m        | google-maps                           |
+| C-c / n        | google-this-noconfirm                 |
+| C-c / r        | google-this-cpp-reference             |
+| C-c / s        | google-this-symbol                    |
+| C-c / t        | google-this                           |
+| C-c / w        | google-this-word                      |
+| C-c / <return> | google-this-search                    |
+
+
+#+BEGIN_SRC emacs-lisp :results none
+(use-package google-this
+  :init (google-this-mode 1))
+#+END_SRC
+
+** Ibuffer-vc
++ Group buffers by VC project
+#+BEGIN_SRC emacs-lisp
+  (message "JM: setting up ibuffer-vc")
+  (use-package ibuffer-vc
+    :hook (ibuffer . ibuffer-vc-set-filter-groups-by-vc-root)
+    :config
+    (setq kill-buffer-query-functions
+	  (remq 'process-kill-buffer-query-function
+		kill-buffer-query-functions))
+    (setq ibuffer-expert t))
+#+END_SRC
+
+** Try
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up try")
+  (use-package try)
+#+END_SRC
+** Diff last two kill ring entries
++ https://gist.github.com/agzam/792ccef7eb57e9bcb27253be1bea16f3
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up diff-kill-ring")
+  (defun my/diff-last-two-kills (&optional ediff?)
+    "Diff last couple of things in the kill-ring. With prefix open ediff."
+    (interactive "P")
+    (let ((old "/tmp/old-kill") (new "/tmp/new-kill"))
+      (with-temp-file new
+	(insert (current-kill 0 t)))
+      (with-temp-file old
+	(insert (current-kill 1 t)))
+      (if ediff?
+	(ediff old new)
+	(diff old new "-u" t))))
+#+END_SRC
+
+** crux
+
+https://github.com/bbatsov/crux
+
+#+BEGIN_SRC emacs-lisp
+  (message "JM: setting up crux")
+  (use-package crux
+    :bind (("C-c o" . crux-open-with) ;; open current file with xdg-open (also works with dired)
+	   ("C-c d" . crux-duplicate-current-line-or-region) 
+	   ("C-c M-d" . crux-duplicate-and-comment-current-line-or-region)
+	   ))
+#+END_SRC
+
+
+** tramp
+#+BEGIN_SRC emacs-lisp :results none
+  (message "JM: setting up tramp")
+  (use-package tramp
+    :ensure nil
+    :config
+    (setq tramp-default-method "ssh"))
+#+END_SRC
+
+** COMMENT SDCV Dictionary
+
+http://mbork.pl/2017-01-14_I'm_now_using_the_right_dictionary
+http://jsomers.net/blog/dictionary
+https://raw.githubusercontent.com/gucong/emacs-sdcv/master/sdcv-mode.el
+
+
+#+BEGIN_SRC emacs-lisp :results none
+load-file "~/.emacs.d/lisp/sdcv-mode.el")
+(require 'sdcv-mode)
+(global-set-key (kbd "C-c D") 'sdcv-search)
+
+
+#+END_SRC
+
+
+** COMMENT Tetris
+*** Easy
++ https://www.reddit.com/r/emacs/comments/iv2nnv/easy_mode_for_tetrisel/
+#+BEGIN_SRC emacs-lisp :results none
+(defun tetris-set-next-shape-to-line ()
+  "Always use line pieces :D."
+  (setq tetris-next-shape 6))
+
+(defun tetris-toggle-easy-mode ()
+  "Toggle easy mode for tetris.el."
+  (interactive)
+  (if (advice-member-p #'tetris-set-next-shape-to-line 'tetris-new-shape)
+      (progn
+        (advice-remove 'tetris-new-shape #'tetris-set-next-shape-to-line)
+        (advice-remove 'tetris-draw-next-shape #'tetris-set-next-shape-to-line)
+        (message "Easy mode off"))
+    (advice-add 'tetris-new-shape :before #'tetris-set-next-shape-to-line)
+    (advice-add 'tetris-draw-next-shape :before #'tetris-set-next-shape-to-line)
+    (message "Easy mode on")))
+#+END_SRC
+
+*** Hard
++ https://nickdrozd.github.io/2019/01/14/tetris.html
+** Emojis
+
+#+BEGIN_SRC emacs-lisp :results none
+  (use-package emojify
+    :hook (after-init . global-emojify-mode)
+    (mu4e-view-mode-hook . emojify-mode))
+#+END_SRC
+
+** Diary
+
+#+BEGIN_SRC emacs-lisp :results none
+;; (setq diary-file "~/.emacs.d/diary")
+(setq calendar-mark-diary-entries-flag t)
+;; see (org-diary)
+(setq diary-comment-start ";")
+#+END_SRC
+
++ [[mu4e:msgid:871r9h7qzh.fsf@svictor.net][Re: viewing appointments while scheduling event]]
+
+#+BEGIN_SRC emacs-lisp :results none :tangle no
+(defvar-local vic/org-read-date-diary t
+  "Whether to display diary for current calendar date when scheduling an event from org-mode")
+
+(defun vic/org-read-date-calendar-display-diary (&rest arg)
+  "Used as advice after `org-eval-in-calendar'. Display diary for that day if `vic/org-read-date-diary' is non nil."
+  (when (and vic/org-read-date-diary
+	     ;; Check that the cursor was actually moved
+	     ;; Otherwise too many calls 
+	     (member arg '(((calendar-goto-today))
+			   ((calendar-backward-day 1))
+			   ((calendar-forward-day 1))
+			   ((calendar-backward-week 1))
+			   ((calendar-forward-week 1))
+			   ((calendar-backward-month 1))
+			   ((calendar-forward-month 1))
+			   ((calendar-backward-year 1))
+			   ((calendar-forward-year 1)))))
+    (org-eval-in-calendar '(diary-view-entries))
+    (message "")))
+
+(advice-add 'org-eval-in-calendar :after 'vic/org-read-date-calendar-display-diary)
+
+(defun vic/org-read-date-toggle-diary ()
+  "Toggle following diary from calendar when scheduling events."
+  (interactive)
+  (if vic/org-read-date-diary
+      (setq vic/org-read-date-diary nil)
+    (setq vic/org-read-date-diary t)))
+
+(define-key org-read-date-minibuffer-local-map
+  (kbd "!") 'vic/org-read-date-toggle-diary)
+
+#+END_SRC
+
+
+* Final
+** Window Arrangement
+
+#+BEGIN_SRC emacs-lisp
+(defun my/window-init ()
+  (interactive)
+
+  (my-org-agenda)
+  (set-frame-position (selected-frame) 960 22)
+  (set-frame-size (selected-frame) 960 (- 1080 22) t)
+  (make-frame-command)
+  (other-frame 1)
+  ;;(mu4e)
+  ;;(mu4e-headers-search-bookmark "m:/INBOX OR m:/GEUS OR m:/drafts")
+  (set-frame-position (selected-frame) 360 200)
+  (set-frame-size (selected-frame) 142 42)
+  (other-frame 1)
+
+  (set-face-attribute 'mode-line nil :box '(:line-width 1 :color "black"))
+  )
+#+END_SRC

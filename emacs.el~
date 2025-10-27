@@ -1,0 +1,470 @@
+(require 'package)
+
+(setq package-enable-at-startup nil)
+(add-to-list 'package-archives  '("melpa" . "https://melpa.org/packages/") t)
+(add-to-list 'package-archives '("non-gnu" . "http://elpa.nongnu.org/nongnu/") t)
+(package-initialize)
+(unless (package-installed-p 'use-package)
+  (package-refresh-contents)
+  (package-install 'use-package))
+(setq package-enable-at-startup nil)
+
+(defvar use-package-verbose t)
+(require 'use-package)
+(setq use-package-always-ensure t)
+(setq use-package-always-defer t)
+(use-package diminish)
+(require 'bind-key)
+
+(message "JM:  loading Emacs Path")
+(setenv "PATH" (concat "/Users/jmankoff/bin:" (getenv "PATH")))
+(setenv "PATH" (concat "/usr/local/bin:" (getenv "PATH")))
+(setenv "PATH" (concat "/opt/homebrow/bin:" (getenv "PATH")))
+(setq exec-path (split-string (getenv "PATH") ":"))
+
+(message "JM:  loading Personal Information")
+(setq user-full-name "Jen Mankoff"
+      user-mail-address "jmankoff@acm.org")
+
+
+(message "JM: setting up magit")
+  (use-package magit
+    :config (setq magit-diff-refine-hunk 'all)
+    ;;(add-hook 'magit-mode-hook 'visual-line-mode)
+    (setq magit-display-buffer-function #'magit-display-buffer-fullframe-status-v1)
+    :init
+    ;; Close popup when commiting - this stops the commit window
+    ;; hanging around
+    ;; From: http://git.io/rPBE0Q
+    (defadvice git-commit-commit (after delete-window activate) (delete-window))
+    (defadvice git-commit-abort (after delete-window activate) (delete-window))
+    )
+
+
+  (defun endless/visit-pull-request-url ()
+  "Visit the current branch's PR on Github."
+  (interactive)
+  (browse-url
+   (format "https://github.com/%s/pull/new/%s"
+           (replace-regexp-in-string
+            "\\`.+github\\.com:\\(.+\\)\\.git\\'" "\\1"
+            (magit-get "remote"
+                       (magit-get-push-remote)
+                       "url"))
+           (magit-get-current-branch))))
+
+  (defun endless/visit-merge-request-url-gitlab ()
+    "Visit the current branch's PR on Gitlab."
+    (interactive)
+    (browse-url
+     (format "https://gitlab.cs.washington.edu/%s/-/merge_requests/new"
+             (replace-regexp-in-string
+              "\\`.+gitlab\\.cs\\.washington\\.edu:\\(.+\\)\\.git\\'" "\\1"
+              (magit-get "remote"
+                         (magit-get-push-remote)
+                         "url")
+              (magit-get-current-branch)))))
+    
+;;    (eval-after-load 'magit
+;;      '(define-key magit-mode-map "v"
+;;  		 #'endless/visit-pull-request-url))
+;;    (eval-after-load 'magit
+;;      '(define-key magit-mode-map "h"
+;;  		 #'endless/visit-merge-request-url-gitlab))
+
+(message "JM: setting up smerge")
+(use-package smerge-mode
+  :ensure nil
+  :init
+  (setq smerge-command-prefix "")
+
+  :config
+  ;; https://github.com/alphapapa/unpackaged.el#smerge-mode
+  (defhydra hydra/smerge
+    (:color pink :hint nil :post (smerge-auto-leave))
+    "
+^Move^       ^Keep^               ^Diff^                 ^Other^
+^^-----------^^-------------------^^---------------------^^-------
+_n_ext       _b_ase               _<_: upper/base        _C_ombine
+_p_rev       _u_pper              _=_: upper/lower       _r_esolve
+^^           _l_ower              _>_: base/lower        _k_ill current
+^^           _a_ll                _R_efine
+^^           _RET_: current       _E_diff
+"
+    ("n" smerge-next)
+    ("p" smerge-prev)
+    ("b" smerge-keep-base)
+    ("u" smerge-keep-upper)
+    ("l" smerge-keep-lower)
+    ("a" smerge-keep-all)
+    ("RET" smerge-keep-current)
+    ("\C-m" smerge-keep-current)
+    ("<" smerge-diff-base-upper)
+    ("=" smerge-diff-upper-lower)
+    (">" smerge-diff-base-lower)
+    ("R" smerge-refine)
+    ("E" smerge-ediff)
+    ("C" smerge-combine-with-next)
+    ("r" smerge-resolve)
+    ("k" smerge-kill-current)
+    ("q" nil "cancel" :color blue))
+
+  :bind (("C-c c" . hydra/smerge/body))
+  )
+
+(message "JM: setting up git-timemachine")
+(use-package git-timemachine)
+
+(message "JM: setting up dired")
+(use-package dired
+  :ensure nil ;; system package, just configure here, don't install
+  :config
+  ;; always delete and copy recursively
+  (setq delete-by-moving-to-trash t)
+  (setq dired-recursive-deletes 'always)
+  (setq dired-recursive-copies 'always)
+
+  (setq dired-listing-switches "-FGhol --group-directories-first --time-style=long-iso")
+  (setq	dired-dwim-target t)
+
+  (setq	dired-auto-revert-buffer t)
+  (setq insert-directory-program "/opt/homebrew/opt/coreutils/libexec/gnubin/ls") ; use proper GNU ls 
+
+  ;; (defadvice dired-readin
+  ;;     (after dired-after-updating-hook first () activate)
+  ;;   "Sort dired listings with directories first before adding mark."
+  ;;   (netsight-sort-directories-first))
+
+  (setq dired-guess-shell-alist-user '(("\\.shp\\'" "qgis")))
+  (use-package openwith)
+  (setq openwith-associations '(("\\.shp\\'" "qgis" (file))))
+  (openwith-mode t)
+
+  (message "JM: setting up hydra-dired")
+  (defhydra hydra-dired (:hint nil :color pink)
+    "
+  _+_ mkdir          _v_iew           _m_ark             _(_ details        _i_nsert-subdir    wdired
+  _C_opy             _O_ view other   _U_nmark all       _)_ omit-mode      _$_ hide-subdir    C-x C-q : edit
+  _D_elete           _o_pen other     _u_nmark           _l_ redisplay      _w_ kill-subdir    C-c C-c : commit
+  _R_ename           _M_ chmod        _t_oggle           _g_ revert buf     _e_ ediff          C-c ESC : abort
+  _Y_ rel symlink    _G_ chgrp        _E_xtension mark   _s_ort             _=_ pdiff
+  _S_ymlink          ^ ^              _F_ind marked      _._ toggle hydra   \\ flyspell
+  _r_sync            ^ ^              ^ ^                ^ ^                _?_ summary
+  _z_ compress-file  _A_ find regexp
+  _Z_ compress       _Q_ repl regexp
+  
+  T - tag prefix
+  "
+    ("\\" dired-do-ispell)
+    ("(" dired-hide-details-mode)
+    (")" dired-omit-mode)
+    ("+" dired-create-directory)
+    ("=" diredp-ediff)         ;; smart diff
+    ("?" dired-summary)
+    ("$" diredp-hide-subdir-nomove)
+    ("A" dired-do-find-regexp)
+    ("C" dired-do-copy)        ;; Copy all marked files
+    ("D" dired-do-delete)
+    ("E" dired-mark-extension)
+    ("e" dired-ediff-files)
+    ("F" dired-do-find-marked-files)
+    ("G" dired-do-chgrp)
+    ("g" revert-buffer)        ;; read all directories again (refresh)
+    ("i" dired-maybe-insert-subdir)
+    ("l" dired-do-redisplay)   ;; relist the marked or singel directory
+    ("M" dired-do-chmod)
+    ("m" dired-mark)
+    ("O" dired-display-file)
+    ("o" dired-find-file-other-window)
+    ("Q" dired-do-find-regexp-and-replace)
+    ("R" dired-do-rename)
+    ("r" dired-do-rsynch)
+    ("S" dired-do-symlink)
+    ("s" dired-sort-toggle-or-edit)
+    ("t" dired-toggle-marks)
+    ("U" dired-unmark-all-marks)
+    ("u" dired-unmark)
+    ("v" dired-view-file)      ;; q to exit, s to search, = gets line #
+    ("w" dired-kill-subdir)
+    ("Y" dired-do-relsymlink)
+    ("z" diredp-compress-this-file)
+    ("Z" dired-do-compress)
+    ("q" nil)
+    ("." nil :color blue))
+  
+  (define-key dired-mode-map "." 'hydra-dired/body)
+)
+
+(message "JM: setting up dired+")
+(use-package dired+
+  :after dired
+  :load-path "~/.emacs.d/lisp"
+  :config
+  (set-face-attribute 'dired-ignored nil :foreground "#000000")
+  (set-face-attribute 'diredp-ignored-file-name nil :foreground "#000000")
+  (set-face-attribute 'diredp-file-suffix nil :bold t)
+  (setq diredp-image-preview-in-tooltip 250)
+  (setq diredp-auto-focus-frame-for-thumbnail-tooltip-flag t)
+  )
+
+(use-package image-dired)
+
+(message "JM: setting up dired-filetype-face")
+(use-package dired-filetype-face
+  :config (deffiletype-face "pdf" "black")
+  )
+
+(message "JM: setting up dired-filter")
+(use-package dired-filter
+  :config
+  (setq dired-filter-group-saved-groups '(("default"
+					     ("PDF" (extension . "pdf"))
+					     ("LaTeX" (extension "tex" "bib" "tex" "sty" "fls"))
+					     ("Org" (extension . "org"))
+					     ("Code" (extension "sh" "py"))
+					     ("Images" (extension "jpg" "jpeg" "png" "gif"))
+					     ("Geospatial" (extension "tif" "tiff" "shp" "gpk" "qgz"))
+					     ("Archives" (extension "zip" "rar" "gz" "bz2" "tar")))
+					    ("code"
+					     ("Bash" (extension . "sh"))
+					     ("Python" (extension . "py"))
+					     ("Lisp" (extension "el" "elc"))
+					     ("C" (extension "c" "h" "cpp" "c++" "cxx"))
+					     ("Fortran" (extension "f" "f77" "f95"))
+					     ("Octave" (extension . "m")))
+					    ("docs"
+					     ("Microsoft" (extension "doc" "docx" "ppt"))
+					     ("PDF" (extension . "pdf")))
+					    ("doc source"
+					     ("Microsoft" (extension "doc" "docx" "ppt"))
+					     ("PDF" (extension . "pdf"))
+					     ("Bibliographies" (extension . "bib"))
+					     ("LaTeX Source" (extension . "tex"))
+					     ("LaTeX Extra" (extension "sty" "fls")))
+					    ))
+  :bind (:map dired-mode-map
+		("/ i i" . dired-filter-by-git-ignored)
+		("/ i G" . dired-filter-group-load-group)
+		("/ i g" . dired-filter-group-mode)))
+
+(message "JM: setting up peep-dired")
+(use-package peep-dired
+  :after dired
+  :bind (:map dired-mode-map
+		("P" . peep-dired))
+  :config 
+  (setq peep-dired-ignored-extensions '("mkv" "iso" "mp4"))
+  (setq peep-dired-cleanup-on-disable t))
+
+(message "JM: setting up dired-postframe")
+(use-package dired-posframe
+  :after dired)
+;;  :bind (:map (dired-mode-map ("C-*" . dired-posframe-show))))
+
+(message "JM: setting up iedite")
+(use-package iedit
+  :bind ("C-h C-;" . iedit-mode))
+
+(message "JM: setting up expand-region")
+(use-package expand-region
+  :bind ("C-=" . er/expand-region))
+
+(message "JM: setting up company")
+(use-package company
+  :init
+  (add-hook 'after-init-hook 'global-company-mode)
+  :config 
+  (global-set-key (kbd "M-/") 'company-complete)
+  (define-key company-active-map (kbd "C-f") 'company-filter-candidates)
+  (setq company-show-numbers t)
+  (setq company-idle-delay 0.5)
+  (setq company-minimum-prefix-length 3)
+  )
+
+(message "JM: setting up which-key")
+(use-package which-key
+  :config (which-key-mode)
+  ;; (which-key-setup-side-window-bottom)
+  (which-key-setup-minibuffer)
+  (setq which-key-idle-delay 0.5
+	  ;; which-key-show-early-on-C-h t
+	  ;; which-key-sort-order 'which-key-key-order
+	  which-key-sort-order 'which-key-key-order-alpha))
+
+(message "JM: setting up smart-beginning-off-line")
+(defun smarter-move-beginning-of-line (arg)
+  "Move point back to indentation of beginning of line.
+
+Move point to the first non-whitespace character on this line.
+If point is already there, move to the beginning of the line.
+Effectively toggle between the first non-whitespace character and
+the beginning of the line.
+
+If ARG is not nil or 1, move forward ARG - 1 lines first.  If
+point reaches the beginning or end of the buffer, stop there."
+  (interactive "^p")
+  (setq arg (or arg 1))
+
+  ;; Move lines first
+  (when (/= arg 1)
+    (let ((line-move-visual nil))
+	(forward-line (1- arg))))
+
+  (let ((orig-point (point)))
+    (back-to-indentation)
+    (when (= orig-point (point))
+	(move-beginning-of-line 1))))
+
+;; remap C-a to `smarter-move-beginning-of-line'
+(global-set-key [remap move-beginning-of-line]
+				  'smarter-move-beginning-of-line)
+
+(defun eovlp ()
+  (= (point)
+     (save-excursion
+       (end-of-visual-line)
+       (point))))
+
+(defun smarter-move-end-of-line (arg)
+  (interactive "P")
+  (if (eovlp) (end-of-line) (end-of-visual-line)))
+
+;; remap C-a to `smarter-move-beginning-of-line'
+(global-set-key [remap org-end-of-line]
+		                'smarter-move-end-of-line)
+
+;; The opposite of fill-paragraph
+(message "JM: setting up unfill-paragraph")
+(defun unfill-paragraph ()
+  "Takes a multi-line paragraph and makes it into a single line of text."
+  (interactive)
+  (let ((fill-column (point-max)))
+    (fill-paragraph nil)))
+;; Handy key definition
+(define-key global-map "\M-Q" 'unfill-paragraph)
+
+(defun kdm/kill-buffer-and-frame ()
+  "kill the current buffer and the current frame"
+  (interactive)
+  (kill-buffer)
+  (delete-frame))
+(define-key global-map (kbd "C-x 4 0") 'kdm/kill-buffer-and-frame)
+
+;;(ivy-mode t)  ; mu4e address completion bug
+(message "JM: setting up swiper")
+(use-package ivy)
+(use-package swiper
+  :bind (("\C-s" . swiper)
+	   ("\C-\M-s" . isearch-forward)
+	   ("\C-r" . swiper)
+	   ("\C-c \C-r" . 'ivy-resume))
+  :config 
+  (setq ivy-use-virtual-buffers t)
+  (setq ivy-display-style 'fancy)
+  )
+
+(message "JM: setting up macro-math")
+(use-package macro-math
+  :bind ("\C-x=" . macro-math-eval-region)
+	  ("\C-x~" . macro-math-eval-and-round-region))
+
+(message "JM: setting up google translate")
+(use-package google-translate
+  :after org
+  :bind ("C-c T" . google-translate-smooth-translate)
+  :init
+  (setq google-translate-enable-ido-completion t
+	  google-translate-output-destination nil
+	  google-translate-pop-up-buffer-set-focus t
+	  google-translate-backend-method 'curl
+	  google-translate-translation-directions-alist
+	  '(("da" . "en") ("en" . "da")
+	    ("#auto" . "en")
+	    ("fr" . "en") ("en" . "fr") 
+	    ("it" . "en")
+	    ("de" . "en")
+	    ))
+
+  (require 'google-translate-smooth-ui)
+  (defun google-translate--search-tkk () "Search TKK." (list 430675 2721866130))
+  :config
+  (use-package ob-translate :defer nil))
+
+;;   ;; hack for https://github.com/atykhonov/google-translate/issues/98
+;;   (defun google-translate-json-suggestion (json)
+;;     "Retrieve from JSON (which returns by the
+;; `google-translate-request' function) suggestion. This function
+;; does matter when translating misspelled word. So instead of
+;; translation it is possible to get suggestion."
+;;     (let ((info (aref json 7)))
+;;       (if (and info (> (length info) 0))
+;; 	  (aref info 1)
+;; 	nil))
+;;  ))
+
+(use-package google-this
+  :init (google-this-mode 1))
+
+(message "JM: setting up ibuffer-vc")
+(use-package ibuffer-vc
+  :hook (ibuffer . ibuffer-vc-set-filter-groups-by-vc-root)
+  :config
+  (setq kill-buffer-query-functions
+	  (remq 'process-kill-buffer-query-function
+		kill-buffer-query-functions))
+  (setq ibuffer-expert t))
+
+(message "JM: setting up try")
+(use-package try)
+
+(message "JM: setting up diff-kill-ring")
+(defun my/diff-last-two-kills (&optional ediff?)
+  "Diff last couple of things in the kill-ring. With prefix open ediff."
+  (interactive "P")
+  (let ((old "/tmp/old-kill") (new "/tmp/new-kill"))
+    (with-temp-file new
+	(insert (current-kill 0 t)))
+    (with-temp-file old
+	(insert (current-kill 1 t)))
+    (if ediff?
+	(ediff old new)
+	(diff old new "-u" t))))
+
+(message "JM: setting up crux")
+(use-package crux
+  :bind (("C-c o" . crux-open-with) ;; open current file with xdg-open (also works with dired)
+	   ("C-c d" . crux-duplicate-current-line-or-region) 
+	   ("C-c M-d" . crux-duplicate-and-comment-current-line-or-region)
+	   ))
+
+(message "JM: setting up tramp")
+(use-package tramp
+  :ensure nil
+  :config
+  (setq tramp-default-method "ssh"))
+
+(use-package emojify
+   :hook (text-mode-hook . emojify-mode)
+   (mu4e-view-mode-hook . emojify-mode))
+
+;; (setq diary-file "~/.emacs.d/diary")
+(setq calendar-mark-diary-entries-flag t)
+;; see (org-diary)
+(setq diary-comment-start ";")
+
+(defun my/window-init ()
+  (interactive)
+
+  (my-org-agenda)
+  (set-frame-position (selected-frame) 960 22)
+  (set-frame-size (selected-frame) 960 (- 1080 22) t)
+  (make-frame-command)
+  (other-frame 1)
+  ;;(mu4e)
+  ;;(mu4e-headers-search-bookmark "m:/INBOX OR m:/GEUS OR m:/drafts")
+  (set-frame-position (selected-frame) 360 200)
+  (set-frame-size (selected-frame) 142 42)
+  (other-frame 1)
+
+  (set-face-attribute 'mode-line nil :box '(:line-width 1 :color "black"))
+  )
