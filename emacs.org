@@ -15,9 +15,10 @@ This first block tangles to =~/.emacs.d/init.el= which then loads [[./emacs.el]]
 
 #+BEGIN_SRC emacs-lisp :results none :tangle init.el
   (setq gc-cons-threshold 64000000)
+  (global-auto-revert-mode 1)  
   (add-hook 'after-init-hook #'(lambda ()
-				 ;; restore after startup
-				 (setq gc-cons-threshold 800000)))
+  				 ;; restore after startup
+  				 (setq gc-cons-threshold 800000)))
 
   (defconst emacs-start-time (current-time)) ;; Keep track of loading time
 #+END_SRC
@@ -628,13 +629,12 @@ http://pragmaticemacs.com/emacs/use-your-digits-and-a-personal-key-map-for-super
     (setq-default org-directory "~/org/")
 
     (setq org-agenda-files
-      ; (list "work/" "current/" "family/" "google-calendar/" "old/" "other/" "teaching/")
+      ; (list "work/" "current/" "family/" "google-calendar/" "old/" "other/" )
   	(list (concat org-directory "work/")
                 (concat org-directory "current/")
   	      (concat org-directory "family/")
   					;(concat org-directory "google-calendar")
   	      (concat org-directory "other/")
-  	      (concat org-directory "teaching/")
   	      )
   	)
       ;; jm-org-teaching-files jm-org-writing-files)
@@ -642,55 +642,58 @@ http://pragmaticemacs.com/emacs/use-your-digits-and-a-personal-key-map-for-super
 
 
   (setq jm-org-teaching-files 		  
-          (list  "current/teaching.org"
-                 "current/access-teaching.org"
+          (list  (concat org-directory "current/teaching.org")
+                 (concat org-directory "current/26aucapstone-todos.org")
+                 (concat org-directory "current/27wi.org")
+                 (concat org-directory "current/access-teaching.org")
                 ;;  "teaching/340.trello"
                 ;;  "teaching/cse340-w20.trello"
                 ))
 
     (setq jm-org-writing-files 		  
-          (list  "current/ref-letters.org" 
-                "current/writing.org"
-                "work/reviews.org"
-                 "current/funding.org"))
+          (list  (concat org-directory "current/ref-letters.org")
+                 (concat org-directory "current/writing.org")
+                 (concat org-directory "work/reviews.org")
+                 (concat org-directory "current/funding.org")))
 
     (setq jm-org-current-projects
-          (list "current/create.org"
-                "current/students.org"
-                "current/knitting.org"
-                "other/loans.org"
-                "work/irb.org"
-                "work/reimbursements.org"
-                "other/3dprinter.org"
-                "current/todos.org"))
+          (list (concat org-directory "current/create.org")
+                (concat org-directory "current/students.org")
+                (concat org-directory "current/knitting.org")
+                (concat org-directory "current/27wi.org")
+                (concat org-directory "other/loans.org")
+                (concat org-directory "work/irb.org")
+                (concat org-directory "work/reimbursements.org")
+                (concat org-directory "other/3dprinter.org")
+                (concat org-directory "current/todos.org")))
 
     (setq jm-org-family-files
-          (list "family/anind.org"
-                "current/birthdays.org"
-                "family/donations.org"
-                "family/finances.org"
-                "family/me.org"
-                "family/gifts.org"
-                "current/honeydo.org"
-                "family/kids.org"
-                "family/chickens.org"
-                "current/health.org"
-                "family/travel-planning.org"))
+          (list (concat org-directory "family/anind.org")
+                (concat org-directory "current/birthdays.org")
+                (concat org-directory "family/donations.org")
+                (concat org-directory "family/finances.org")
+                (concat org-directory "family/me.org")
+                (concat org-directory "family/gifts.org")
+                (concat org-directory "current/honeydo.org")
+                (concat org-directory "family/kids.org")
+                (concat org-directory "family/chickens.org")
+                (concat org-directory "current/health.org")
+                (concat org-directory "family/travel-planning.org")))
 
   (setq jm-org-critical-files (append jm-org-writing-files jm-org-teaching-files jm-org-current-projects))
 
     (setq jm-org-clocktable-files
           org-agenda-files)
   ;	  (append jm-org-writing-files
-  ;		  (list "work/create.org"
-  ;			"work/administration.org"
-  ;			"work/students.org"
-  ;			"other/todos.org"
-  ;			"family/health.org"
-  ;			"family/kids.org"
-  ;			"family/honeydo.org"
-  ;			"family/travel-planning.org"
-  ;			"family/gifts.org")))
+  ;		  (list (concat org-directory "work/create.org")
+  ;			(concat org-directory "work/administration.org")
+  ;			(concat org-directory "work/students.org")
+  ;			(concat org-directory "other/todos.org")
+  ;			(concat org-directory "family/health.org")
+  ;			(concat org-directory "family/kids.org")
+  ;			(concat org-directory "family/honeydo.org")
+  ;			(concat org-directory "family/travel-planning.org")
+  ;			(concat org-directory "family/gifts.org"))))
 
   (defun jm-org-clocktable-files () "return timekeeping org files"
     (mapcar (lambda (s) (concat org-directory s)) jm-org-clocktable-files))
@@ -708,134 +711,147 @@ http://pragmaticemacs.com/emacs/use-your-digits-and-a-personal-key-map-for-super
 :header-args:emacs-lisp+: :noweb-ref org-config
 :END:
 #+BEGIN_SRC emacs-lisp :tangle yes :noweb-ref nil
-  (message "JM:  Setting up org mode")
-  (message (format-time-string "%Y-%m-%d %H:%M:%S"))
+      (message "JM:  Setting up org mode")
+      (message (format-time-string "%Y-%m-%d %H:%M:%S"))
 
-  (use-package org
-    ;; :load-path "~/local/src/org-mode/lisp"
-    :ensure org-contrib
-    ;ensure org-macs
-    :ensure org-ql
-    :hook ((org-mode . flyspell-mode)
-  	   (org-mode . visual-line-mode))
-    :init
-    (setq org-directory "~/org/")
+      (use-package org
+        ;; :load-path "~/local/src/org-mode/lisp"
+        :ensure org-contrib
+        ;ensure org-macs
+        :ensure org-ql
+        :hook ((org-mode . flyspell-mode)
+      	   (org-mode . visual-line-mode))
+        :init
+        (setq org-directory "~/org/")
 
-    <<org-init>>
+        <<org-init>>
 
-    :config
-    (add-to-list 'auto-mode-alist '("\\.org_archive" . org-mode))
+        :config
+        (add-to-list 'auto-mode-alist '("\\.org_archive" . org-mode))
 
-    ;(require 'org-install)
-    ;; Enable habit tracking (and a bunch of other modules)
-    (use-package org-autolist)
-    (use-package htmlize)
+        ;(require 'org-install)
+        ;; Enable habit tracking (and a bunch of other modules)
+        (use-package org-autolist)
+        (use-package htmlize)
 
-    (add-hook 'org-mode-hook (lambda () (org-autolist-mode)))
+        (add-hook 'org-mode-hook (lambda () (org-autolist-mode)))
 
-    ; (setq org-id-link-to-org-use-id 'create-if-interactive-and-no-custom-id)
-    ; (setq org-id-method 'ts)
+        ; (setq org-id-link-to-org-use-id 'create-if-interactive-and-no-custom-id)
+        ; (setq org-id-method 'ts)
 
-    (setq org-agenda-span 8)
-    (setq org-agenda-ndays 8)
-    (setq org-deadline-warning-days 3)
-    (setq org-agenda-show-all-dates t)
-    (setq org-agenda-skip-additional-timestamps-same-entry t)
-    (setq org-agenda-skip-function-global '(org-agenda-skip-entry-if 'todo '("CANCELLED" "DONE" "✅" "SUBMITTED" "ACCEPTED")))
-    (setq org-agenda-skip-deadline-if-done t)
-    ; (setq org-agenda-skip-scheduled-if-done t)
-    (setq org-agenda-skip-scheduled-if-deadline-is-shown t)
-    (setq org-agenda-start-on-weekday nil)
-    ; (setq org-reverse-note-order t)
-    (setq org-enforce-todo-dependencies t)
-    (setq org-enforce-todo-checkbox-dependencies t)
-    (setq org-agenda-dim-blocked-tasks t)
-    ; (setq org-agenda-todo-ignore-deadlines nil)
-    ; (setq org-agenda-todo-ignore-scheduled nil)
-    ; (setq org-agenda-todo-ignore-timestamp nil)
-    ; (setq org-agenda-todo-ignore-with-date nil)
-    ; (setq org-agenda-todo-ignore-honor-ignore-options nil)
-    (setq org-agenda-current-time-string "Current Time")
-    (setq org-agenda-tags-column -105)
-    ;;(setq org-agenda-time-grid '((daily today require-timed) (08:00 09:00 10:00 11:0 12:00) "" ""))
-    (setq org-agenda-time-grid '((daily today require-timed) () nil nil))
-    (setq org-agenda-use-time-grid t)
-    (setq org-fill-context-prefix nil)
-    (setq org-agenda-format-date "%Y-%m-%d (%a)")
-    (setq export-latex-table-caption-above nil)
-    (setq org-hide-block-startup t)
-    (setq org-startup-with-inline-images "inlineimages")
-    (setq org-latex-preview-ltxpng-directory "~/tmp/ltxpng")
-    (setq org-format-latex-options (plist-put org-format-latex-options :scale 1.5))
-    ;; (setq org-catch-invisible-edits 'smart)
-    (setq org-catch-invisible-edits 'show-and-error)
-    (setq org-image-actual-width 500)
-    (setq org-cycle-separator-lines 0)
-    (setq org-indirect-buffer-display 'new-frame)
-    (setq org-display-custom-times t)
-    (setq org-time-stamp-custom-formats '("<%m/%d/%y %a>" . "<%m/%d/%y %a %I:%M %p>"))
-    ;;(setq search-invisible t) ;; search inside links
-    (setq org-special-ctrl-a/e t)
-    (setq org-export-with-broken-links t)
-    (setq org-tags-column -66)
-    (setq org-yank-adjusted-subtrees nil)
-    (setq org-table-header-line-mode t)
-    (setq org-support-shift-select t)
-    (setq org-display-remote-inline-images 'cache)
-    ;(setq org-todo-state-tags-triggers
-    ;'(("CANCELLED" ("ARCHIVE" . t)))) 
+        (setq org-agenda-span 8)
+        (setq org-agenda-ndays 8)
+        (setq org-deadline-warning-days 3)
+        (setq org-agenda-show-all-dates t)
+        (setq org-agenda-skip-additional-timestamps-same-entry t)
+        (setq org-agenda-skip-function-global '(org-agenda-skip-entry-if 'todo '("CANCELLED" "DONE" "✅" "SUBMITTED" "ACCEPTED")))
+        (setq org-agenda-skip-deadline-if-done t)
+        ; (setq org-agenda-skip-scheduled-if-done t)
+        (setq org-agenda-skip-scheduled-if-deadline-is-shown t)
+        (setq org-agenda-start-on-weekday nil)
+        ; (setq org-reverse-note-order t)
+        (setq org-enforce-todo-dependencies t)
+        (setq org-enforce-todo-checkbox-dependencies t)
+        (setq org-agenda-dim-blocked-tasks t)
+        ; (setq org-agenda-todo-ignore-deadlines nil)
+        ; (setq org-agenda-todo-ignore-scheduled nil)
+        ; (setq org-agenda-todo-ignore-timestamp nil)
+        ; (setq org-agenda-todo-ignore-with-date nil)
+        ; (setq org-agenda-todo-ignore-honor-ignore-options nil)
+        (setq org-agenda-current-time-string "Current Time")
+        (setq org-agenda-tags-column -105)
+        ;;(setq org-agenda-time-grid '((daily today require-timed) (08:00 09:00 10:00 11:0 12:00) "" ""))
+        (setq org-agenda-time-grid '((daily today require-timed) () nil nil))
+        (setq org-agenda-use-time-grid t)
+        (setq org-fill-context-prefix nil)
+        (setq org-agenda-format-date "%Y-%m-%d (%a)")
+        (setq export-latex-table-caption-above nil)
+        (setq org-hide-block-startup t)
+        (setq org-startup-with-inline-images "inlineimages")
+        (setq org-latex-preview-ltxpng-directory "~/tmp/ltxpng")
+        (setq org-format-latex-options (plist-put org-format-latex-options :scale 1.5))
+        ;; (setq org-catch-invisible-edits 'smart)
+        (setq org-catch-invisible-edits 'show-and-error)
+        (setq org-image-actual-width 500)
+        (setq org-cycle-separator-lines 0)
+        (setq org-indirect-buffer-display 'new-frame)
+        (setq org-display-custom-times t)
+        (setq org-time-stamp-custom-formats '("<%m/%d/%y %a>" . "<%m/%d/%y %a %I:%M %p>"))
+        ;;(setq search-invisible t) ;; search inside links
+        (setq org-special-ctrl-a/e t)
+        (setq org-export-with-broken-links t)
+        (setq org-tags-column -66)
+        (setq org-yank-adjusted-subtrees nil)
+        (setq org-table-header-line-mode t)
+        (setq org-support-shift-select t)
+        (setq org-display-remote-inline-images 'cache)
+        ;(setq org-todo-state-tags-triggers
+        ;'(("CANCELLED" ("ARCHIVE" . t)))) 
 
-    (setq org-ctrl-k-protect-subtree t)
+        (setq org-ctrl-k-protect-subtree t)
 
-    (setq org-drawers '("PROPERTIES" "CLOCK" "LOGBOOK" "RESULTS"))
-    (setq org-drawers (append org-drawers '("NOTES" "COMMENTS" "DRAWER")))
-    (setq org-log-into-drawer t)  ;; Use log drawers
+        (setq org-drawers '("PROPERTIES" "CLOCK" "LOGBOOK" "RESULTS"))
+        (setq org-drawers (append org-drawers '("NOTES" "COMMENTS" "DRAWER")))
+        (setq org-log-into-drawer t)  ;; Use log drawers
 
-    ;; @note; !timestamp; enter/leave; leave triggered iff entered state doesn't log. 
-    ;; ♻️❕❎ ⚠️ ✔︎ ✘ 
-    (setq org-todo-keywords
-      '((sequence "REPORT" "BUG" "KNOWNCAUSE" "|" "FIXED")
-  	(sequence "|" "CANCELLED (c!)")
-  	(sequence "️URGENT(u!)" "IMPORTANT(i@/@)" "NOT IMPORTANT(n!)" "|" "DONE" "✅(.)")
-  	(sequence "WAITING(w@/!)" "|" )
-  	(sequence "PRINT(p/!)" "|" )
-  	(sequence "SUBMITTED(s)" "|"  "︎ACCEPTED(a)")
-  	))
+        ;; @note; !timestamp; enter/leave; leave triggered iff entered state doesn't log. 
+        ;; ♻️❕❎ ⚠️ ✔︎ ✘ 
+        (setq org-todo-keywords
+          '((sequence "REPORT" "BUG" "KNOWNCAUSE" "|" "FIXED")
+      	(sequence "|" "CANCELLED(c!)")
+      	(sequence "URGENT(u!)" "IMPORTANT(i@/@)" "NOT IMPORTANT(n!)" "|" "DONE" "✅(.)")
+      	(sequence "WAITING(w@/!)" "|" )
+      	(sequence "PRINT(p/!)" "|" )
+      	(sequence "SUBMITTED(s)" "|"  "︎ACCEPTED(a)")
+      	))
 
-    ;(setq org-log-done 'note
-    ;	  org-log-reschedule 'note
-    ;	  org-log-delschedule 'note
-    ;	  org-log-redeadline 'note
-    ;	  org-log-deldeadline 'note
-    ;	  org-log-refile 'note)
+        ;(setq org-log-done 'note
+        ;	  org-log-reschedule 'note
+        ;	  org-log-delschedule 'note
+        ;	  org-log-redeadline 'note
+        ;	  org-log-deldeadline 'note
+        ;	  org-log-refile 'note)
 
-    (setq org-tag-persistent-alist '(("@create" . ?c) ("@work" . ?w) ("@anind" . ?a) 
-  		    ("@jen" . ?j) ("@liz" . ?l) ("@arun" . ?r) ("@kavi" . ?k)
-  		    ("@kathleen" . ?q) ("@tony" . ?y) ("@olivia" . ?o) ("@kathleen" . ?k)
-  		    ("@home" . ?h) ("@teaching" . ?t) ("@funding" . ?f) 
-  		    ("read") ("write") ("code") ("call") ("research")
-  		    ("short") ("long") ("finance") 
-  		    ("@phone" . ?p)
-  		    )) 
+        (setq org-tag-persistent-alist '(("@create" . ?c) ("@work" . ?w) ("@anind" . ?a) 
+      		    ("@jen" . ?j) ("@liz" . ?l) ("@arun" . ?r) ("@kavi" . ?k)
+      		    ("@kathleen" . ?q) ("@tony" . ?y) ("@olivia" . ?o) ("@kathleen" . ?k)
+      		    ("@home" . ?h) ("@teaching" . ?t) ("@funding" . ?f) 
+      		    ("read") ("write") ("code") ("call") ("research")
+      		    ("short") ("long") ("finance") 
+      		    ("@phone" . ?p)
+      		    )) 
 
-    ;; Sorting order for tasks on the agenda
-    (setq org-agenda-sorting-strategy
-  	  (quote ((agenda time-up priority-down todo-state-up)
-  		  (todo priority-down)
-  		  (tags priority-down)
-  		  )))
+        ;; Sorting order for tasks on the agenda
+        (setq org-agenda-sorting-strategy
+      	  (quote ((agenda time-up priority-down todo-state-up)
+      		  (todo priority-down)
+      		  (tags priority-down)
+      		  )))
 
 
-    ;; http://orgmode.org/manual/Link-abbreviations.html#Link-abbreviations
-    (setq org-link-abbrev-alist
-  	  '(("google"    . "http://www.google.com/search?q=")
-  	    ("map"       . "http://maps.google.com/maps?q=%s")
-  	    ;("mus"       . "mu4e:query:%s")
-  	    ))
+        ;; http://orgmode.org/manual/Link-abbreviations.html#Link-abbreviations
+        (setq org-link-abbrev-alist
+      	  '(("google"    . "http://www.google.com/search?q=")
+      	    ("map"       . "http://maps.google.com/maps?q=%s")
+      	    ;("mus"       . "mu4e:query:%s")
+      	    ))
 
-    <<org-config>>
+        <<org-config>>
 
-    )
+        )
+
+      
+    (defun jm/org-reset-and-refresh ()
+      "Reset Org's parse cache in all buffers, then rebuild the agenda if it's open."
+      (interactive)
+      (org-element-cache-reset 'all)
+      (when (get-buffer org-agenda-buffer-name)
+        (with-current-buffer org-agenda-buffer-name
+          (org-agenda-redo t)))
+      (message "Org cache reset; agenda refreshed"))
+
+  (global-unset-key (kbd "C-c o"))
+  (global-set-key (kbd "C-c o r") #'jm/org-reset-and-refresh)
 #+END_SRC
 
 ** Agenda
@@ -896,7 +912,7 @@ http://pragmaticemacs.com/emacs/use-your-digits-and-a-personal-key-map-for-super
     		  ((org-agenda-files jm-org-writing-files))
     		  )
     	    (todo "SUBMITTED"
-    		  ((org-agenda-skip-function '(org-agenda-skip-entry-if 'todo '("CANCELED" "DONE" "✅" "ACCEPTED"))))
+    		  ((org-agenda-skip-function '(org-agenda-skip-entry-if 'todo '("CANCELLED" "DONE" "✅" "ACCEPTED"))))
     		  ((org-agenda-files jm-org-writing-files))
     		  )
     	    (todo "WAITING|DELEGATED"
@@ -1017,8 +1033,10 @@ http://pragmaticemacs.com/emacs/use-your-digits-and-a-personal-key-map-for-super
 
 
   (with-eval-after-load 'org
+    (add-to-list 'org-modules 'org-checklist t)    
     (add-to-list 'org-modules 'org-habit t))
   (require 'org-habit)
+  (require 'org-checklist)  
   (setq org-habit-show-habits-only-for-today nil)
   (setq org-habit-graph-column 68)
   (setq org-habit-show-habits t)
@@ -1734,91 +1752,89 @@ https://github.com/tbanel/orgaggregate
 ** Look and Feel 
 #+BEGIN_SRC sh :results verbatim
 
-      (message "JM: setting up org theme")
-      (message (format-time-string "%Y-%m-%d %H:%M:%S"))
-      (font-lock-add-keywords 'org-mode
-                              '(("^ *\\([-]\\) "
-                                 (0 (prog1 () (compose-region (match-beginning 1)  (match-end 1) "•"))))))
-      (use-package org-bullets
-        :config
-        (add-hook 'org-mode-hook (lambda () (org-bullets-mode 1))))
+     (message "JM: setting up org theme")
+     (message (format-time-string "%Y-%m-%d %H:%M:%S"))
+     (font-lock-add-keywords 'org-mode
+                             '(("^ *\\([-]\\) "
+                                (0 (prog1 () (compose-region (match-beginning 1)  (match-end 1) "•"))))))
+     (use-package org-bullets
+       :config
+       (add-hook 'org-mode-hook (lambda () (org-bullets-mode 1))))
 
-      (use-package spacemacs-theme
-                    :init (load-theme 'spacemacs-light t)
-      )
+     (use-package spacemacs-theme
+                   :init (load-theme 'spacemacs-light t)
+     )
 
-      ;(setq spacemacs-theme-custom-colors 
-      ;(custom-set-faces
-      ;   '(org-level-1 ((t (:foreground "#8a2aa7" :height 1))))
-      ;   '(org-level-2 ((t (:foreground "#503fa9" :height 1))))
-      ;   '(org-level-3 ((t (:foreground "#1d829e" :height 1))))
-      ;   '(org-level-4 ((t (:foreground "#1d992a"))))
-      ;   '(org-level-5 ((t (:foreground "#d6a525"))))
-      ;   '(org-level-6 ((t (:foreground "dark-grey"))))
-      ;   '(org-level-7 ((t (:foreground "black"))))
-      ;   '(org-level-8 ((t (:foreground "black"))))
-      ;)
+     ;(setq spacemacs-theme-custom-colors 
+     ;(custom-set-faces
+     ;   '(org-level-1 ((t (:foreground "#8a2aa7" :height 1))))
+     ;   '(org-level-2 ((t (:foreground "#503fa9" :height 1))))
+     ;   '(org-level-3 ((t (:foreground "#1d829e" :height 1))))
+     ;   '(org-level-4 ((t (:foreground "#1d992a"))))
+     ;   '(org-level-5 ((t (:foreground "#d6a525"))))
+     ;   '(org-level-6 ((t (:foreground "dark-grey"))))
+     ;   '(org-level-7 ((t (:foreground "black"))))
+     ;   '(org-level-8 ((t (:foreground "black"))))
+     ;)
 
-      (setq org-todo-keyword-faces
-            '(("URGENT" . org-warning)
-              ("WAITING" . org-todo)
-              ("IMPORTANT" . org-priority) ("NOT IMPORTANT" . org-footnote)
-              ("DELEGATED" . org-todo)
-              ("SUBMITTED" . org-done)
-              ("INFO" . org-default)
-              ("CANCELLED" . org-footnote)))
+     (setq org-todo-keyword-faces
+           '(("URGENT" . org-warning)
+             ("WAITING" . org-todo)
+             ("IMPORTANT" . org-priority) ("NOT IMPORTANT" . org-footnote)
+             ("DELEGATED" . org-todo)
+             ("SUBMITTED" . org-done)
+             ("INFO" . org-default)
+             ("CANCELLED" . org-footnote)))
 
 
-         (let* ((variable-tuple
-              (cond ((x-list-fonts "Source Sans Pro") '(:font "Source Sans Pro"))
-                    ((x-list-fonts "Lucida Grande")   '(:font "Lucida Grande"))
-                    ((x-list-fonts "Verdana")         '(:font "Verdana"))
-                    ((x-family-fonts "Sans Serif")    '(:family "Sans Serif"))
-                    (nil (warn "Cannot find a Sans Serif Font.  Install Source Sans Pro."))))
-             (base-font-color     (face-foreground 'default nil 'default))
-             (headline           `(:inherit default :weight bold :foreground ,base-font-color)))
-              (custom-theme-set-faces
-         'user
-         `(org-level-8 ((t (,@headline ,@variable-tuple))))
-         `(org-level-7 ((t (,@headline ,@variable-tuple))))
-         `(org-level-6 ((t (,@headline ,@variable-tuple))))
-         `(org-level-5 ((t (,@headline ,@variable-tuple))))
-         `(org-level-4 ((t (,@headline ,@variable-tuple :height 1.01))))
-         `(org-level-3 ((t (,@headline ,@variable-tuple :height 1.05))))
-         `(org-level-2 ((t (,@headline ,@variable-tuple :height 1.1))))
-         `(org-level-1 ((t (,@headline ,@variable-tuple :height 1.15))))
-         `(org-document-title ((t (,@headline ,@variable-tuple :height 2.0 :underline nil))))))
+        (let* ((variable-tuple
+             (cond ((x-list-fonts "Source Sans Pro") '(:font "Source Sans Pro"))
+                   ((x-list-fonts "Lucida Grande")   '(:font "Lucida Grande"))
+                   ((x-list-fonts "Verdana")         '(:font "Verdana"))
+                   ((x-family-fonts "Sans Serif")    '(:family "Sans Serif"))
+                   (nil (warn "Cannot find a Sans Serif Font.  Install Source Sans Pro."))))
+            (base-font-color     (face-foreground 'default nil 'default))
+            (headline           `(:inherit default :weight bold :foreground ,base-font-color)))
+             (custom-theme-set-faces
+        'user
+        `(org-level-8 ((t (,@headline ,@variable-tuple))))
+        `(org-level-7 ((t (,@headline ,@variable-tuple))))
+        `(org-level-6 ((t (,@headline ,@variable-tuple))))
+        `(org-level-5 ((t (,@headline ,@variable-tuple))))
+        `(org-level-4 ((t (,@headline ,@variable-tuple :height 1.01))))
+        `(org-level-3 ((t (,@headline ,@variable-tuple :height 1.05))))
+        `(org-level-2 ((t (,@headline ,@variable-tuple :height 1.1))))
+        `(org-level-1 ((t (,@headline ,@variable-tuple :height 1.15))))
+        `(org-document-title ((t (,@headline ,@variable-tuple :height 2.0 :underline nil))))))
 
-       ;; from https://lucidmanager.org/productivity/ricing-org-mode/
-         (setq org-startup-indented t)
-         (setq org-pretty-entities t)
-         (setq org-use-sub-superscripts "{}")
-         (setq org-hide-emphasis-markers t)
-         (setq org-startup-with-inline-images t)
-         (setq org-image-actual-width '(300))
-         (setq-default line-spacing 2)
+      ;; from https://lucidmanager.org/productivity/ricing-org-mode/
+        (setq org-startup-indented t)
+        (setq org-pretty-entities t)
+        (setq org-use-sub-superscripts "{}")
+        (setq org-hide-emphasis-markers t)
+        (setq org-startup-with-inline-images t)
+        (setq org-image-actual-width '(300))
+        (setq-default line-spacing 2)
 
-      (use-package org-appear
-        :hook
-        (org-mode . org-appear-mode))
-    (use-package org-modern
-        :hook
-        (org-mode . global-org-modern-mode)
-        :custom
-        (org-modern-keyword nil)
-        (org-modern-checkbox nil)
-        (org-modern-table nil))
-   (use-package org-fragtog
-      :after org
-      :custom
-      (org-startup-with-latex-preview t)
-      :hook
-      (org-mode . org-fragtog-mode)
-      :custom
-      (org-format-latex-options
-       (plist-put org-format-latex-options :scale 2)
-       (plist-put org-format-latex-options :foreground 'auto)
-       (plist-put org-format-latex-options :background 'auto)))      
+     (use-package org-appear
+       :hook
+       (org-mode . org-appear-mode))
+   (use-package org-modern
+       :hook
+       (org-mode . global-org-modern-mode)
+       :custom
+       (org-modern-keyword nil)
+       (org-modern-checkbox nil)
+       (org-modern-table nil))
+  (use-package org-fragtog
+     :after org
+     :hook
+     (org-mode . org-fragtog-mode)
+     :custom
+     (org-format-latex-options
+      (plist-put org-format-latex-options :scale 2)
+      (plist-put org-format-latex-options :foreground 'auto)
+      (plist-put org-format-latex-options :background 'auto)))      
 
 #+END_SRC
 #+RESULTS:
@@ -2233,11 +2249,11 @@ That can fail if the process sentinel is reset by some other function."
       ;;(add-hook 'magit-mode-hook 'visual-line-mode)
       (setq magit-display-buffer-function #'magit-display-buffer-fullframe-status-v1)
       :init
-	;; Close popup when commiting - this stops the commit window
-	;; hanging around
-	;; From: http://git.io/rPBE0Q
-	(defadvice git-commit-commit (after delete-window activate) (delete-window))
-	(defadvice git-commit-abort (after delete-window activate) (delete-window))
+  	;; Close popup when commiting - this stops the commit window
+  	;; hanging around
+  	;; From: http://git.io/rPBE0Q
+  	(defadvice git-commit-commit (after delete-window activate) (delete-window))
+  	(defadvice git-commit-abort (after delete-window activate) (delete-window))
     )
     
     
@@ -2246,12 +2262,12 @@ That can fail if the process sentinel is reset by some other function."
     (interactive)
     (browse-url
      (format "https://github.com/%s/pull/new/%s"
-	     (replace-regexp-in-string
-	      "\\`.+github\\.com:\\(.+\\)\\.git\\'" "\\1"
-	      (magit-get "remote"
-			 (magit-get-push-remote)
-			 "url"))
-	     (magit-get-current-branch))))
+  	     (replace-regexp-in-string
+  	      "\\`.+github\\.com:\\(.+\\)\\.git\\'" "\\1"
+  	      (magit-get "remote"
+  			 (magit-get-push-remote)
+  			 "url"))
+  	     (magit-get-current-branch))))
     
     (defun endless/visit-merge-request-url-gitlab ()
     "Visit the current branch's PR on Gitlab."
@@ -2271,7 +2287,11 @@ That can fail if the process sentinel is reset by some other function."
   (eval-after-load 'magit
     '(define-key magit-mode-map "h"
   	       'endless/visit-merge-request-url-gitlab))
-    
+
+
+  (message "JM: setting up forge")
+  (use-package forge)
+
 #+END_SRC
 
 *** git-link

@@ -213,13 +213,12 @@ otherwise it could decide to silently do nothing."
   (setq-default org-directory "~/org/")
 
   (setq org-agenda-files
-    ; (list "work/" "current/" "family/" "google-calendar/" "old/" "other/" "teaching/")
+    ; (list "work/" "current/" "family/" "google-calendar/" "old/" "other/" )
 	(list (concat org-directory "work/")
               (concat org-directory "current/")
 	      (concat org-directory "family/")
 					;(concat org-directory "google-calendar")
 	      (concat org-directory "other/")
-	      (concat org-directory "teaching/")
 	      )
 	)
     ;; jm-org-teaching-files jm-org-writing-files)
@@ -227,55 +226,58 @@ otherwise it could decide to silently do nothing."
 
 
 (setq jm-org-teaching-files 		  
-        (list  "current/teaching.org"
-               "current/access-teaching.org"
+        (list  (concat org-directory "current/teaching.org")
+               (concat org-directory "current/26aucapstone-todos.org")
+               (concat org-directory "current/27wi.org")
+               (concat org-directory "current/access-teaching.org")
               ;;  "teaching/340.trello"
               ;;  "teaching/cse340-w20.trello"
               ))
 
   (setq jm-org-writing-files 		  
-        (list  "current/ref-letters.org" 
-              "current/writing.org"
-              "work/reviews.org"
-               "current/funding.org"))
+        (list  (concat org-directory "current/ref-letters.org")
+               (concat org-directory "current/writing.org")
+               (concat org-directory "work/reviews.org")
+               (concat org-directory "current/funding.org")))
 
   (setq jm-org-current-projects
-        (list "current/create.org"
-              "current/students.org"
-              "current/knitting.org"
-              "other/loans.org"
-              "work/irb.org"
-              "work/reimbursements.org"
-              "other/3dprinter.org"
-              "current/todos.org"))
+        (list (concat org-directory "current/create.org")
+              (concat org-directory "current/students.org")
+              (concat org-directory "current/knitting.org")
+              (concat org-directory "current/27wi.org")
+              (concat org-directory "other/loans.org")
+              (concat org-directory "work/irb.org")
+              (concat org-directory "work/reimbursements.org")
+              (concat org-directory "other/3dprinter.org")
+              (concat org-directory "current/todos.org")))
 
   (setq jm-org-family-files
-        (list "family/anind.org"
-              "current/birthdays.org"
-              "family/donations.org"
-              "family/finances.org"
-              "family/me.org"
-              "family/gifts.org"
-              "current/honeydo.org"
-              "family/kids.org"
-              "family/chickens.org"
-              "current/health.org"
-              "family/travel-planning.org"))
+        (list (concat org-directory "family/anind.org")
+              (concat org-directory "current/birthdays.org")
+              (concat org-directory "family/donations.org")
+              (concat org-directory "family/finances.org")
+              (concat org-directory "family/me.org")
+              (concat org-directory "family/gifts.org")
+              (concat org-directory "current/honeydo.org")
+              (concat org-directory "family/kids.org")
+              (concat org-directory "family/chickens.org")
+              (concat org-directory "current/health.org")
+              (concat org-directory "family/travel-planning.org")))
 
 (setq jm-org-critical-files (append jm-org-writing-files jm-org-teaching-files jm-org-current-projects))
 
   (setq jm-org-clocktable-files
         org-agenda-files)
 ;	  (append jm-org-writing-files
-;		  (list "work/create.org"
-;			"work/administration.org"
-;			"work/students.org"
-;			"other/todos.org"
-;			"family/health.org"
-;			"family/kids.org"
-;			"family/honeydo.org"
-;			"family/travel-planning.org"
-;			"family/gifts.org")))
+;		  (list (concat org-directory "work/create.org")
+;			(concat org-directory "work/administration.org")
+;			(concat org-directory "work/students.org")
+;			(concat org-directory "other/todos.org")
+;			(concat org-directory "family/health.org")
+;			(concat org-directory "family/kids.org")
+;			(concat org-directory "family/honeydo.org")
+;			(concat org-directory "family/travel-planning.org")
+;			(concat org-directory "family/gifts.org"))))
 
 (defun jm-org-clocktable-files () "return timekeeping org files"
   (mapcar (lambda (s) (concat org-directory s)) jm-org-clocktable-files))
@@ -283,133 +285,146 @@ otherwise it could decide to silently do nothing."
 (setq jm-calendar (list (concat org-directory "google-calendar")))
 
 (message "JM:  Setting up org mode")
-(message (format-time-string "%Y-%m-%d %H:%M:%S"))
+    (message (format-time-string "%Y-%m-%d %H:%M:%S"))
 
-(use-package org
-  ;; :load-path "~/local/src/org-mode/lisp"
-  :ensure org-contrib
-  ;ensure org-macs
-  :ensure org-ql
-  :hook ((org-mode . flyspell-mode)
-	   (org-mode . visual-line-mode))
-  :init
-  (setq org-directory "~/org/")
+    (use-package org
+      ;; :load-path "~/local/src/org-mode/lisp"
+      :ensure org-contrib
+      ;ensure org-macs
+      :ensure org-ql
+      :hook ((org-mode . flyspell-mode)
+    	   (org-mode . visual-line-mode))
+      :init
+      (setq org-directory "~/org/")
 
-  
+      
 
-  :config
-  (add-to-list 'auto-mode-alist '("\\.org_archive" . org-mode))
+      :config
+      (add-to-list 'auto-mode-alist '("\\.org_archive" . org-mode))
 
-  ;(require 'org-install)
-  ;; Enable habit tracking (and a bunch of other modules)
-  (use-package org-autolist)
-  (use-package htmlize)
+      ;(require 'org-install)
+      ;; Enable habit tracking (and a bunch of other modules)
+      (use-package org-autolist)
+      (use-package htmlize)
 
-  (add-hook 'org-mode-hook (lambda () (org-autolist-mode)))
+      (add-hook 'org-mode-hook (lambda () (org-autolist-mode)))
 
-  ; (setq org-id-link-to-org-use-id 'create-if-interactive-and-no-custom-id)
-  ; (setq org-id-method 'ts)
+      ; (setq org-id-link-to-org-use-id 'create-if-interactive-and-no-custom-id)
+      ; (setq org-id-method 'ts)
 
-  (setq org-agenda-span 8)
-  (setq org-agenda-ndays 8)
-  (setq org-deadline-warning-days 3)
-  (setq org-agenda-show-all-dates t)
-  (setq org-agenda-skip-additional-timestamps-same-entry t)
-  (setq org-agenda-skip-function-global '(org-agenda-skip-entry-if 'todo '("CANCELLED" "DONE" "✅" "SUBMITTED" "ACCEPTED")))
-  (setq org-agenda-skip-deadline-if-done t)
-  ; (setq org-agenda-skip-scheduled-if-done t)
-  (setq org-agenda-skip-scheduled-if-deadline-is-shown t)
-  (setq org-agenda-start-on-weekday nil)
-  ; (setq org-reverse-note-order t)
-  (setq org-enforce-todo-dependencies t)
-  (setq org-enforce-todo-checkbox-dependencies t)
-  (setq org-agenda-dim-blocked-tasks t)
-  ; (setq org-agenda-todo-ignore-deadlines nil)
-  ; (setq org-agenda-todo-ignore-scheduled nil)
-  ; (setq org-agenda-todo-ignore-timestamp nil)
-  ; (setq org-agenda-todo-ignore-with-date nil)
-  ; (setq org-agenda-todo-ignore-honor-ignore-options nil)
-  (setq org-agenda-current-time-string "Current Time")
-  (setq org-agenda-tags-column -105)
-  ;;(setq org-agenda-time-grid '((daily today require-timed) (08:00 09:00 10:00 11:0 12:00) "" ""))
-  (setq org-agenda-time-grid '((daily today require-timed) () nil nil))
-  (setq org-agenda-use-time-grid t)
-  (setq org-fill-context-prefix nil)
-  (setq org-agenda-format-date "%Y-%m-%d (%a)")
-  (setq export-latex-table-caption-above nil)
-  (setq org-hide-block-startup t)
-  (setq org-startup-with-inline-images "inlineimages")
-  (setq org-latex-preview-ltxpng-directory "~/tmp/ltxpng")
-  (setq org-format-latex-options (plist-put org-format-latex-options :scale 1.5))
-  ;; (setq org-catch-invisible-edits 'smart)
-  (setq org-catch-invisible-edits 'show-and-error)
-  (setq org-image-actual-width 500)
-  (setq org-cycle-separator-lines 0)
-  (setq org-indirect-buffer-display 'new-frame)
-  (setq org-display-custom-times t)
-  (setq org-time-stamp-custom-formats '("<%m/%d/%y %a>" . "<%m/%d/%y %a %I:%M %p>"))
-  ;;(setq search-invisible t) ;; search inside links
-  (setq org-special-ctrl-a/e t)
-  (setq org-export-with-broken-links t)
-  (setq org-tags-column -66)
-  (setq org-yank-adjusted-subtrees nil)
-  (setq org-table-header-line-mode t)
-  (setq org-support-shift-select t)
-  (setq org-display-remote-inline-images 'cache)
-  ;(setq org-todo-state-tags-triggers
-  ;'(("CANCELLED" ("ARCHIVE" . t)))) 
+      (setq org-agenda-span 8)
+      (setq org-agenda-ndays 8)
+      (setq org-deadline-warning-days 3)
+      (setq org-agenda-show-all-dates t)
+      (setq org-agenda-skip-additional-timestamps-same-entry t)
+      (setq org-agenda-skip-function-global '(org-agenda-skip-entry-if 'todo '("CANCELLED" "DONE" "✅" "SUBMITTED" "ACCEPTED")))
+      (setq org-agenda-skip-deadline-if-done t)
+      ; (setq org-agenda-skip-scheduled-if-done t)
+      (setq org-agenda-skip-scheduled-if-deadline-is-shown t)
+      (setq org-agenda-start-on-weekday nil)
+      ; (setq org-reverse-note-order t)
+      (setq org-enforce-todo-dependencies t)
+      (setq org-enforce-todo-checkbox-dependencies t)
+      (setq org-agenda-dim-blocked-tasks t)
+      ; (setq org-agenda-todo-ignore-deadlines nil)
+      ; (setq org-agenda-todo-ignore-scheduled nil)
+      ; (setq org-agenda-todo-ignore-timestamp nil)
+      ; (setq org-agenda-todo-ignore-with-date nil)
+      ; (setq org-agenda-todo-ignore-honor-ignore-options nil)
+      (setq org-agenda-current-time-string "Current Time")
+      (setq org-agenda-tags-column -105)
+      ;;(setq org-agenda-time-grid '((daily today require-timed) (08:00 09:00 10:00 11:0 12:00) "" ""))
+      (setq org-agenda-time-grid '((daily today require-timed) () nil nil))
+      (setq org-agenda-use-time-grid t)
+      (setq org-fill-context-prefix nil)
+      (setq org-agenda-format-date "%Y-%m-%d (%a)")
+      (setq export-latex-table-caption-above nil)
+      (setq org-hide-block-startup t)
+      (setq org-startup-with-inline-images "inlineimages")
+      (setq org-latex-preview-ltxpng-directory "~/tmp/ltxpng")
+      (setq org-format-latex-options (plist-put org-format-latex-options :scale 1.5))
+      ;; (setq org-catch-invisible-edits 'smart)
+      (setq org-catch-invisible-edits 'show-and-error)
+      (setq org-image-actual-width 500)
+      (setq org-cycle-separator-lines 0)
+      (setq org-indirect-buffer-display 'new-frame)
+      (setq org-display-custom-times t)
+      (setq org-time-stamp-custom-formats '("<%m/%d/%y %a>" . "<%m/%d/%y %a %I:%M %p>"))
+      ;;(setq search-invisible t) ;; search inside links
+      (setq org-special-ctrl-a/e t)
+      (setq org-export-with-broken-links t)
+      (setq org-tags-column -66)
+      (setq org-yank-adjusted-subtrees nil)
+      (setq org-table-header-line-mode t)
+      (setq org-support-shift-select t)
+      (setq org-display-remote-inline-images 'cache)
+      ;(setq org-todo-state-tags-triggers
+      ;'(("CANCELLED" ("ARCHIVE" . t)))) 
 
-  (setq org-ctrl-k-protect-subtree t)
+      (setq org-ctrl-k-protect-subtree t)
 
-  (setq org-drawers '("PROPERTIES" "CLOCK" "LOGBOOK" "RESULTS"))
-  (setq org-drawers (append org-drawers '("NOTES" "COMMENTS" "DRAWER")))
-  (setq org-log-into-drawer t)  ;; Use log drawers
+      (setq org-drawers '("PROPERTIES" "CLOCK" "LOGBOOK" "RESULTS"))
+      (setq org-drawers (append org-drawers '("NOTES" "COMMENTS" "DRAWER")))
+      (setq org-log-into-drawer t)  ;; Use log drawers
 
-  ;; @note; !timestamp; enter/leave; leave triggered iff entered state doesn't log. 
-  ;; ♻️❕❎ ⚠️ ✔︎ ✘ 
-  (setq org-todo-keywords
-    '((sequence "REPORT" "BUG" "KNOWNCAUSE" "|" "FIXED")
-	(sequence "|" "CANCELLED (c!)")
-	(sequence "️URGENT(u!)" "IMPORTANT(i@/@)" "NOT IMPORTANT(n!)" "|" "DONE" "✅(.)")
-	(sequence "WAITING(w@/!)" "|" )
-	(sequence "PRINT(p/!)" "|" )
-	(sequence "SUBMITTED(s)" "|"  "︎ACCEPTED(a)")
-	))
+      ;; @note; !timestamp; enter/leave; leave triggered iff entered state doesn't log. 
+      ;; ♻️❕❎ ⚠️ ✔︎ ✘ 
+      (setq org-todo-keywords
+        '((sequence "REPORT" "BUG" "KNOWNCAUSE" "|" "FIXED")
+    	(sequence "|" "CANCELLED(c!)")
+    	(sequence "URGENT(u!)" "IMPORTANT(i@/@)" "NOT IMPORTANT(n!)" "|" "DONE" "✅(.)")
+    	(sequence "WAITING(w@/!)" "|" )
+    	(sequence "PRINT(p/!)" "|" )
+    	(sequence "SUBMITTED(s)" "|"  "︎ACCEPTED(a)")
+    	))
 
-  ;(setq org-log-done 'note
-  ;	  org-log-reschedule 'note
-  ;	  org-log-delschedule 'note
-  ;	  org-log-redeadline 'note
-  ;	  org-log-deldeadline 'note
-  ;	  org-log-refile 'note)
+      ;(setq org-log-done 'note
+      ;	  org-log-reschedule 'note
+      ;	  org-log-delschedule 'note
+      ;	  org-log-redeadline 'note
+      ;	  org-log-deldeadline 'note
+      ;	  org-log-refile 'note)
 
-  (setq org-tag-persistent-alist '(("@create" . ?c) ("@work" . ?w) ("@anind" . ?a) 
-		    ("@jen" . ?j) ("@liz" . ?l) ("@arun" . ?r) ("@kavi" . ?k)
-		    ("@kathleen" . ?q) ("@tony" . ?y) ("@olivia" . ?o) ("@kathleen" . ?k)
-		    ("@home" . ?h) ("@teaching" . ?t) ("@funding" . ?f) 
-		    ("read") ("write") ("code") ("call") ("research")
-		    ("short") ("long") ("finance") 
-		    ("@phone" . ?p)
-		    )) 
+      (setq org-tag-persistent-alist '(("@create" . ?c) ("@work" . ?w) ("@anind" . ?a) 
+    		    ("@jen" . ?j) ("@liz" . ?l) ("@arun" . ?r) ("@kavi" . ?k)
+    		    ("@kathleen" . ?q) ("@tony" . ?y) ("@olivia" . ?o) ("@kathleen" . ?k)
+    		    ("@home" . ?h) ("@teaching" . ?t) ("@funding" . ?f) 
+    		    ("read") ("write") ("code") ("call") ("research")
+    		    ("short") ("long") ("finance") 
+    		    ("@phone" . ?p)
+    		    )) 
 
-  ;; Sorting order for tasks on the agenda
-  (setq org-agenda-sorting-strategy
-	  (quote ((agenda time-up priority-down todo-state-up)
-		  (todo priority-down)
-		  (tags priority-down)
-		  )))
+      ;; Sorting order for tasks on the agenda
+      (setq org-agenda-sorting-strategy
+    	  (quote ((agenda time-up priority-down todo-state-up)
+    		  (todo priority-down)
+    		  (tags priority-down)
+    		  )))
 
 
-  ;; http://orgmode.org/manual/Link-abbreviations.html#Link-abbreviations
-  (setq org-link-abbrev-alist
-	  '(("google"    . "http://www.google.com/search?q=")
-	    ("map"       . "http://maps.google.com/maps?q=%s")
-	    ;("mus"       . "mu4e:query:%s")
-	    ))
+      ;; http://orgmode.org/manual/Link-abbreviations.html#Link-abbreviations
+      (setq org-link-abbrev-alist
+    	  '(("google"    . "http://www.google.com/search?q=")
+    	    ("map"       . "http://maps.google.com/maps?q=%s")
+    	    ;("mus"       . "mu4e:query:%s")
+    	    ))
 
-  
+      
 
-  )
+      )
+
+    
+  (defun jm/org-reset-and-refresh ()
+    "Reset Org's parse cache in all buffers, then rebuild the agenda if it's open."
+    (interactive)
+    (org-element-cache-reset 'all)
+    (when (get-buffer org-agenda-buffer-name)
+      (with-current-buffer org-agenda-buffer-name
+        (org-agenda-redo t)))
+    (message "Org cache reset; agenda refreshed"))
+
+(global-unset-key (kbd "C-c o"))
+(global-set-key (kbd "C-c o r") #'jm/org-reset-and-refresh)
 
 (message "JM: setting up org agendas")
 (message (format-time-string "%Y-%m-%d %H:%M:%S"))
@@ -466,7 +481,7 @@ otherwise it could decide to silently do nothing."
 		  ((org-agenda-files jm-org-writing-files))
 		  )
 	    (todo "SUBMITTED"
-		  ((org-agenda-skip-function '(org-agenda-skip-entry-if 'todo '("CANCELED" "DONE" "✅" "ACCEPTED"))))
+		  ((org-agenda-skip-function '(org-agenda-skip-entry-if 'todo '("CANCELLED" "DONE" "✅" "ACCEPTED"))))
 		  ((org-agenda-files jm-org-writing-files))
 		  )
 	    (todo "WAITING|DELEGATED"
@@ -528,8 +543,10 @@ otherwise it could decide to silently do nothing."
 
 
 (with-eval-after-load 'org
+  (add-to-list 'org-modules 'org-checklist t)    
   (add-to-list 'org-modules 'org-habit t))
 (require 'org-habit)
+(require 'org-checklist)  
 (setq org-habit-show-habits-only-for-today nil)
 (setq org-habit-graph-column 68)
 (setq org-habit-show-habits t)
@@ -733,8 +750,6 @@ otherwise it could decide to silently do nothing."
      (org-modern-table nil))
 (use-package org-fragtog
    :after org
-   :custom
-   (org-startup-with-latex-preview t)
    :hook
    (org-mode . org-fragtog-mode)
    :custom
@@ -1104,6 +1119,10 @@ otherwise it could decide to silently do nothing."
   '(define-key magit-mode-map "h"
 	       'endless/visit-merge-request-url-gitlab))
 
+
+(message "JM: setting up forge")
+(use-package forge)
+
 (message "JM: setting up git-timemachine")
 (use-package git-timemachine)
 
@@ -1413,21 +1432,10 @@ point reaches the beginning or end of the buffer, stop there."
  ;; If you edit it by hand, you could mess it up, so be careful.
  ;; Your init file should contain only one such instance.
  ;; If there is more than one, they won't work right.
- '(package-selected-packages
-   '(all-the-icons-dired all-the-icons-ibuffer auctex auto-complete
-			 bash-completion company crux diminish
-			 dired-filetype-face dired-filter
-			 dired-posframe emojify expand-region
-			 format-all git-timemachine google-this
-			 google-translate highlight-numbers htmlize
-			 ibuffer-vc ido-vertical-mode iedit js2-mode
-			 json-mode macro-math magit openwith
-			 org-appear org-autolist org-bullets
-			 org-contrib org-fragtog org-modern
-			 org-notifications org-ql org-trello ox-reveal
-			 peep-dired poly-R quarto-mode remark-mode
-			 smartparens spacemacs-theme swiper tide try
-			 web-mode)))
+ '(org-agenda-files
+   '("/Users/jmankoff/org/current/teaching.org"
+     "/Users/jmankoff/org/current/27wi.org"
+     "/Users/jmankoff/org/current/access-teaching.org")))
 (custom-set-faces
  ;; custom-set-faces was added by Custom.
  ;; If you edit it by hand, you could mess it up, so be careful.
